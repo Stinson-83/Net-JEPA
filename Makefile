@@ -25,7 +25,7 @@ RUN     := $(PY) -m netjepa.scripts
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} \
 	     /^##@/{printf "\n\033[1m%s\033[0m\n", substr($$0,5)} \
-	     /^[a-zA-Z_-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	     /^[a-zA-Z0-9_-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ Quick start (clone + run)
 demo: install ## Run the live demo: inference server (weights auto-download from HF) + Signal Atlas UI
@@ -93,3 +93,21 @@ clean: ## Remove caches, eval outputs, server logs (keeps fetched weights/data +
 	rm -rf eval_results src/*.egg-info *.egg-info netjepa-server.log .netjepa-server.pid
 clean-assets: ## Also delete fetched weights + processed data (forces a clean re-fetch)
 	rm -rf data/processed_traffic data/traffic_csvs checkpoints/traffic8/phase3/final.pt checkpoints/traffic8/phase3/knn.joblib
+
+##@ Preprocessing v2 (raw pcaps -> per-flow tensors; v1 targets above are unchanged)
+V2_CFG ?= src/netjepa/configs/preprocessing_v2.yaml
+V2_RAW ?= data/raw
+V2_RUN ?=
+.PHONY: v2-install v2-test v2-run v2-discover v2-checks v2-train
+v2-install: install-py ## Extra deps for preprocessing v2 (scapy, cryptography, xgboost, pytest, ...)
+	$(PY) -m pip install -r requirements-v2.txt
+v2-test: ## Unit tests on synthetic pcaps + the v1 regression test
+	PYTHONPATH=src $(PY) -m pytest tests -q
+v2-run: ## Run v2 steps 1-7: make v2-run V2_RAW=/path/to/raw   (prints the run directory)
+	PYTHONPATH=src $(PY) -m netjepa.preprocessing_v2.cli run --config $(V2_CFG) --set paths.raw=$(V2_RAW)
+v2-discover: ## SNI/DNS discovery report for domains.yaml: make v2-discover V2_RUN=data/processed_v2/<id>
+	PYTHONPATH=src $(PY) -m netjepa.preprocessing_v2.cli discover --run-dir $(V2_RUN)
+v2-checks: ## All Step 8 validation checks: make v2-checks V2_RUN=data/processed_v2/<id>
+	PYTHONPATH=src $(PY) -m netjepa.preprocessing_v2.cli check all --run-dir $(V2_RUN)
+v2-train: ## Train the v1 architecture on v2 tensors: make v2-train V2_RUN=... DEVICE=cuda
+	PYTHONPATH=src $(PY) -m netjepa.scripts.train_v2 --run-dir $(V2_RUN) --device $(DEVICE)

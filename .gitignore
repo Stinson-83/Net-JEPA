@@ -45,3 +45,7 @@ NetJEPA_Architecture.pdf
 # reproducibility — see data/traffic_csvs/SOURCES.md for provenance/licenses.
 # The processed parquet/index (data/processed_traffic/) is rebuilt on demand.
 data/processed_traffic/
+
+# preprocessing v2 run outputs and raw captures
+data/processed_v2/
+data/raw/
