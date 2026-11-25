@@ -345,7 +345,7 @@ All checks use a tabular classifier on flattened features
 | `accuracy_vs_n` | redo Steps 6–7 for N in `step8.n_values` | flat beyond the handshake |
 | `sensitivity` | idle timeout (Steps 4–7), burst gap, context window (Steps 6–7) | results swing with the setting |
 | `robustness` | drop / duplicate / delay data packets of the test captures, redo Steps 3–6 | sharp drop |
-| `mixed_capture` | merge pairs of test captures of different classes in time, redo Steps 3–6 | large drop that disappears without P |
+| `mixed_capture` | merge pairs of test captures of different classes in time, redo Steps 3–6. **Known limitation:** client addresses are not rewritten, so P only mixes when both captures share a client address; fix planned (proposal §4.11, R4) | large drop that disappears without P |
 
 The label audit is the Step 5 audit sample. `cli crosscheck --capture-id <id>`
 compares packet counts, payload bytes and retransmission / out-of-order counts
@@ -385,8 +385,10 @@ Not verified:
    TLS / QUIC rows carry no ports, so they cannot go through v2. With the
    default config they are inventoried with `pcap_available = false` and
    skipped. Without them v2 has no live-streaming or online-gaming class.
-   Decide: obtain the pcaps, add a converter for the Wireshark CSVs (proposed in
-   `docs/ARCHITECTURE_PROPOSAL.md` §4.1), or run v2 on six classes.
+   **The raw pcaps exist** on IEEE DataPort (`raw_pcap.zip`, 432 GB, login
+   required): download them and point `sources.fiveg` at them (proposal F1).
+   Note that live streaming and online gaming come only from this source, so
+   class and source cannot be separated for them without further captures.
 2. **Run Steps 1–4**, then read `step2_parse.csv` (tunnelled %, drops),
    `step3_cleaning_by_source.csv` and `step4_flow_audit.csv`.
 3. **Write `domains.yaml`** from `step5_sni_dns_discovery.csv`, choose
@@ -394,16 +396,25 @@ Not verified:
 4. **Fill the source documentation fields** (`device`, `capture_point`,
    `tunnelled`, `mixed_apps`) from the datasets' own documentation, and check
    whether any source ships per-flow labels (none is used at present).
-5. **Run Steps 6–8 and train** (`make train`). A v1-vs-v2 comparison can be
+5. **Duplicate flow sequences across splits** (proposal F4): Step 3 removes
+   duplicate packets only. Identical packet sequences (size, direction,
+   quantised gaps) occurring in more than one split must be counted and
+   removed before results are reported; not implemented yet.
+6. **Input-level masking** (proposal F2): `train_v2` still masks after fusion,
+   while S / H / B cover the whole window, so the JEPA predictor may see
+   summaries of the masked packets. Fix before reporting any JEPA result.
+7. **Run Steps 6–8 and train** (`make train`). A v1-vs-v2 comparison can be
    run against the `main` branch with the same captures and `--label-mode capture`.
-6. Optional installs: tshark / capinfos, NFStream, GeoLite2-ASN.
+8. Optional installs: tshark / capinfos, NFStream, GeoLite2-ASN.
 
 Decisions taken by default that you may want to change:
 
 * `label_scope: main_only`.
 * `eval_min_confidence: high` — low-confidence (dominance, prior-mismatch) app
   flows are excluded from val / test. If `domains.yaml` covers little, this
-  leaves few evaluable flows; `low` includes them.
+  leaves few evaluable flows; `low` includes them. It also biases the test set
+  towards flows that had a name (SNI / DNS). Claims about unnamed flows need a
+  test set labelled on the device (proposal F7).
 * The dominance rule's reading of "together carry ≥ 90 % of bytes and last
   ≥ 50 % of the capture" (see Step 5).
 * Histograms and bursts are computed on sequence packets (pure ACKs excluded),
