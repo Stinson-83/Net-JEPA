@@ -301,6 +301,11 @@ and cannot identify a capture.
   captures; val if ≥ 3).
 * **Leave-one-source-out** assignments for classes present in ≥ 2 sources
   (`splits.json → loso`).
+* **Planned change** (proposal F19, F26, F30): the single 60 / 15 / 25 split
+  per seed is to be replaced by repeated grouped k-fold over captures, with the
+  group being the *site* for web captures and the *game* for cloud gaming
+  (files repeat them), and the `finetune_10/25/50` fractions by per-class
+  capture budgets (k = 1 / 2 / 4 / all). Not implemented yet.
 * **Pools** (`pools/<seed>/`):
 
   | Pool | Flows |
@@ -345,7 +350,7 @@ All checks use a tabular classifier on flattened features
 | `accuracy_vs_n` | redo Steps 6–7 for N in `step8.n_values` | flat beyond the handshake |
 | `sensitivity` | idle timeout (Steps 4–7), burst gap, context window (Steps 6–7) | results swing with the setting |
 | `robustness` | drop / duplicate / delay data packets of the test captures, redo Steps 3–6 | sharp drop |
-| `mixed_capture` | merge pairs of test captures of different classes in time, redo Steps 3–6. **Known limitation:** client addresses are not rewritten, so P only mixes when both captures share a client address; fix planned (proposal §4.11, R4) | large drop that disappears without P |
+| `mixed_capture` | merge pairs of test captures of different classes in time, redo Steps 3–6. **Known limitation:** client addresses are not rewritten, so P only mixes when both captures share a client address; fix planned (proposal §4.11, stage R3) | large drop that disappears without P |
 
 The label audit is the Step 5 audit sample. `cli crosscheck --capture-id <id>`
 compares packet counts, payload bytes and retransmission / out-of-order counts
@@ -391,8 +396,25 @@ Not verified:
    class and source cannot be separated for them without further captures.
 2. **Run Steps 1–4**, then read `step2_parse.csv` (tunnelled %, drops),
    `step3_cleaning_by_source.csv` and `step4_flow_audit.csv`.
+   Also report **captures per class × source × split** (proposal F19). Counted
+   on disk so far (proposal F26): VLC 40 files (web 14, spotify 6, teams 6,
+   netflix 4, prime 4, roblox 3, youtube 3), CG 5, and in the local 5G CSV
+   tree only **one** capture each of Netflix, YouTube, Roblox and Google_Meet
+   and two of MS_Teams and AfreecaTV. Recount on the raw pcaps; the split
+   protocol, repeats and label budgets are fixed from that table. The local
+   5G tree has no Prime Video folder (proposal F18); confirm on the raw pcaps.
+   Check the 5G pcaps' link type and client address to learn how they were
+   captured (proposal F28).
+2b. **OS shortcut in VLC** (proposal F27): YouTube was captured only on
+   Linux and Roblox only on Windows. The OS (from the file name) goes into the
+   manifest as a capture condition and the Step 8 probe is reported for these
+   classes.
 3. **Write `domains.yaml`** from `step5_sni_dns_discovery.csv`, choose
    `label_scope`, re-run Steps 5 and 7, hand-check `step5_audit_sample.csv`.
+   For the two-level taxonomy it is to be keyed by **service** (app ID), with
+   the category taken from the capture's class: live and on-demand YouTube use
+   the same domains, so names cannot tell the category (proposal F32). Today
+   the file is keyed by class; this changes with the taxonomy (stage S4).
 4. **Fill the source documentation fields** (`device`, `capture_point`,
    `tunnelled`, `mixed_apps`) from the datasets' own documentation, and check
    whether any source ships per-flow labels (none is used at present).
@@ -402,7 +424,20 @@ Not verified:
    removed before results are reported; not implemented yet.
 6. **Input-level masking** (proposal F2): `train_v2` still masks after fusion,
    while S / H / B cover the whole window, so the JEPA predictor may see
-   summaries of the masked packets. Fix before reporting any JEPA result.
+   summaries of the masked packets. Fix before reporting any JEPA result. Preferred
+   fix: leave S / H / B out of the packet-level JEPA and add them from
+   fine-tuning on (proposal F21).
+6b. **Context sets in Step 6** (proposal §4.11): Background-by-rule flows
+   (DNS etc.) are excluded from context tokens by default, because DNS query
+   sizes follow name length (proposal F24).
+6c. **Mixed captures need packet provenance** (proposal F34): the merged
+   Step 2 table must carry `orig_capture_id` / `orig_flow_id` through Steps
+   3–4 so each merged flow takes its original label; Step 5 is not re-run on
+   mixtures.
+6d. **New captures with PCAPdroid:** before collecting, check on one capture
+   whether its VPN mode records wire-level packets (handshake time, any
+   retransmissions, segment sizes); if not, use root mode or capture at the
+   access point (proposal F28).
 7. **Run Steps 6–8 and train** (`make train`). A v1-vs-v2 comparison can be
    run against the `main` branch with the same captures and `--label-mode capture`.
 8. Optional installs: tshark / capinfos, NFStream, GeoLite2-ASN.
