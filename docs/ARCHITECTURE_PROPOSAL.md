@@ -26,6 +26,13 @@ usage mode separately (F32), the distribution denominator is fixed (F33),
 mixing carries packet provenance (F34), and C1's first context tokens need no
 encoder (F35).
 
+Fourth revision (review of revision 3, 2026-11-25): fixes tagged F36–F42. The
+real counts break the 5 × 5 protocol and the VLC ↔ 5G design of C4; both are
+redesigned (F36, F37). The local VLC copy is incomplete (F38), PCAPdroid
+VPN-mode data gets its own fidelity level if confirmed (F39), R0 becomes one
+factorial collection (F40), F29 covers the side paths (F41), and Step 5's
+mismatch check follows F32 (F42).
+
 ---
 
 ## 0. Research framing
@@ -47,7 +54,7 @@ subtitle only if C2 holds.
 | C1 | **Host context helps per-flow app classification on mixed traffic, but only once its label shortcut is removed.** Single-app captures make a host's other flows share the target's label. Context-aware prior work (TrafficScope, FlowXpert, MAppGraph) never controls for this. A label-provenance SoK measured the inflation: co-occurrence features raise macro accuracy from 0.44 to 0.65. | E11 (§4.12): mixture-trained vs single-app-trained context, context purity, probes, tested on same-source, cross-source and **real** mixed traffic; against TrafficScope- / FlowXpert-style context evaluated their way |
 | C2 | **A host-context JEPA learns which flows co-occur without labels.** It predicts a masked flow's EMA-target embedding from the host's other flows. | beats masked flow reconstruction (GraphIDS-style) and no flow-level objective (§4.12) |
 | C3 | **A packet-level JEPA on metadata alone is competitive with strong simple baselines,** most clearly in low-label, cross-source and open-set settings. | beats or matches 1-NN / kNN on raw metadata, gradient-boosted trees, a supervised Transformer and a randomly initialised encoder, under strict splits (§4.12) |
-| C4 | **The embedding adapts to a new network without labels by continuing its own self-supervised objectives** (packet-level and host-context JEPA) on that network's unlabelled traffic (F17). Traffic domain adaptation so far uses adversarial / MMD alignment or entropy test-time adaptation; continued SSL pretraining is standard outside networking (DAPT, test-time training) but was not found for traffic. | E8 (§4.5) in both directions VLC → 5G and 5G → VLC, on the multi-source categories (§4.1 table), against no adaptation, re-centering, DANN / MMD and TENT; with the acceptance guard checked on held-back target labels (F11) |
+| C4 | **The embedding adapts to a new network without labels by continuing its own self-supervised objectives** (packet-level and host-context JEPA) on that network's unlabelled traffic (F17). Traffic domain adaptation so far uses adversarial / MMD alignment or entropy test-time adaptation; continued SSL pretraining is standard outside networking (DAPT, test-time training) but was not found for traffic. | E8 (§4.5), primarily on a CESNET-TLS-Year22 time shift and a controlled network shift from the R0 captures; VLC ↔ 5G as a secondary, caveated table (F37); against no adaptation, re-centering, DANN / MMD and TENT; with the acceptance guard checked on held-back target labels (F11) |
 
 **C1 does not depend on JEPA.** C1 is first tested with a *supervised*
 context encoder (no pretraining): trained on single-app vs mixed captures,
@@ -148,8 +155,10 @@ Gaps against the goals:
 * v2 reads **pcaps only**. The 5G data is used through its raw pcaps (F1), so
   this blocks only packet-CSV and flow-record datasets (UTMobileNet2021,
   CESNET), which need the ingest layer (§4.1).
-* The capture count per class and source has not been measured. It decides
-  how many split seeds and how much calibration data are possible (F19).
+* Capture counts are measured on the local copies only (F26): the VLC copy
+  is incomplete (F38) and the 5G counts come from the CSV tree, not the raw
+  pcaps. They decide the split protocol and how much calibration data exists
+  (F19, F36).
 * One label space (the capture's class). No per-dataset label mapping and no
   app-level labels.
 * No "unknown" output, and no pcap-level answer (only per-flow).
@@ -219,7 +228,7 @@ source-confounded.
 cloud gaming is multi-source as a category but split by source at the app
 level:
 
-| Category | VLC (desktop pcapng) | 5G (Android; capture tool to confirm, F28) | CG | Cross-source apps | Status |
+| Category | VLC (desktop pcapng) | 5G (Android, PCAPdroid per DataPort; VPN or root mode to check, F28) | CG | Cross-source apps | Status |
 |---|---|---|---|---|---|
 | video_on_demand | netflix, prime, youtube | Netflix, YouTube (no Prime Video folder, ⚠) | – | netflix, youtube | multi-source |
 | video_conferencing | teams | MS_Teams, Zoom, Google_Meet | – | microsoft_teams | multi-source (zoom, meet 5G only) |
@@ -241,7 +250,7 @@ recount on the raw pcaps in R1.
 
 | Source | App: captures |
 |---|---|
-| VLC (40) | web 14 · spotify 6 · teams 6 · netflix 4 · prime 4 · roblox 3 · youtube 3 |
+| VLC (40 local; 58 on Zenodo, F38) | web 14 · spotify 6 · teams 6 · netflix 4 · prime 4 · roblox 3 · youtube 3 |
 | CG (5) | xbox 5 (fortnite ×2, forzahorizon5 ×2, mortalkombat11 ×1) |
 | 5G (67) | KT_GameBox 10 · Zepeto 10 · GeForce_Now 9 · Battleground 9 · Teamfight_Tactics 9 · YouTube_Live 5 · Naver_NOW 4 · Zoom 3 · MS_Teams 2 · AfreecaTV 2 · **Netflix 1 · YouTube 1 · Roblox 1 · Google_Meet 1** |
 
@@ -251,6 +260,11 @@ Consequences of F26:
   in all. An app with one capture cannot be in both train and test of that
   source, and grouped k-fold (F19) cannot run for it. E2, E3 and E8 (C4)
   therefore rest on single captures unless more are collected.
+* **F38: the local VLC copy is incomplete.** Zenodo record 15121418 lists 58
+  pcapng files (about 24.26 GB); `net_data/VLC_raw` holds 40 files (4.6 GB).
+  Download the full record and verify it against the record's checksums
+  before anything else in R1. The 18 missing files may lift netflix, prime,
+  youtube and roblox above 3 captures; this is the cheapest fix for F36.
 * Remedies, in order: (1) more 5G-style captures of netflix, youtube, roblox,
   google_meet and microsoft_teams (added to R0); (2) if the raw pcaps hold more
   sessions than the CSVs, use them; (3) as a last resort, split long captures
@@ -315,6 +329,16 @@ capture. Before collecting:
   the AP capture by 5-tuple and time;
 * enable PCAPdroid's option to store app information in the pcapng; without it
   there are no per-socket labels.
+
+**F39: if the check confirms VPN mode, PCAPdroid data is fidelity level A′.**
+The DataPort page states that the 5G set was captured with PCAPdroid on a
+Galaxy A90 5G, so the check applies to the 5G pcaps first. If they are not
+wire-level, they get the fidelity profile **A′**: a pcap in which `is_retx`,
+`is_ooo`, handshake timing (the first gaps in X, `handshake_rtt` in S) and,
+if the check shows it, downstream segment sizes are declared unavailable.
+Availability dropout (§4.2) then hides the same features on VLC and the other
+level-A sources, so the masks remove the capture-tool fingerprint instead of
+only reporting it. The source probe is run with and without the A′ masks.
 
 Planned modules: `netjepa_prep/v2/ingest/{pcap,wireshark_csv,…}.py`, selected
 per source in the config (`sources.<name>.format`). The manifest records
@@ -391,6 +415,13 @@ tests transfer or unseen classes:
 * **E4, E7:** the held-out apps' flows are excluded from phase 1 in the main
   table. A transductive variant (their unlabelled flows included) may be
   reported separately, labelled as such.
+* **F41: the side paths too.** Wherever the target (E2, E3, E8) or the
+  held-out apps (E4, E7) are excluded from phase 1, they are also excluded
+  from: the synthetic mixtures used for training (§4.11), the Background pool
+  of fine-tuning, the scalers, the kNN index, the threshold calibration and
+  the duplicate-sequence reference set (F4). The run config lists the excluded
+  sources / apps once and every step reads it from there; a test checks that
+  no excluded capture ID appears in any training artefact.
 
 **F2: masking moves to the input (prerequisite for any JEPA result).** Today
 masking is applied *after* fusion. The fused context (S, H, B) is computed over
@@ -416,12 +447,12 @@ This replaces the earlier "model-side fixes later" item.
 | E0 | **Paper's own protocol** per dataset (their split, their classes) | direct comparison with earlier work |
 | E1 | capture-level repeated grouped k-fold (see "Statistics" below; F19) | honest within-dataset accuracy |
 | E2 | cross-dataset: train on A, test on B (shared classes; multi-source categories only, §4.1 F18; B excluded from pretraining, F29) | does it transfer? |
-| E3 | leave-one-source-out, on the four multi-source categories only, held-out source excluded from pretraining (F18, F29) | source shortcut check |
+| E3 | leave-one-source-out, on the four multi-source categories only, held-out source excluded from pretraining (F18, F29). Cloud gaming is reported **separately**: holding out CG or 5G there means unseen source *and* unseen app at once (F37) | source shortcut check |
 | E4 | open-set: some apps held out entirely | does "unknown" work? |
 | E5 | **pcap-level distribution**: on test pcaps (single-app, synthetic mixed-app and real mixed-app), compare predicted vs true per-app shares (flows and bytes). Error per app, and total variation distance = ½ Σ \|predicted − true\|. Step 8's mixed pcaps count only after the client-address rewrite fix (R3); before it they do not mix host context | the metric the application cares about (§4.7) |
 | E6 | **names visible vs hidden**: nDPI vs Net-JEPA on the same flows, original and with SNI / DNS hidden, handshake cut, or tunnelled (§4.9) | shows where the metadata-only model is needed |
 | E7 | **few-shot new apps**: apps held out of training (as in E4), then added with k = 1, 5, 10 labelled flows each (from captures outside the test set) | does adding an app from a handful of examples work, without hurting the known apps? (§4.10 A1) |
-| E8 | **unlabelled adaptation to a new network** (C4): train on source A, with B excluded from phase 1 (F29); adapt with *unlabelled* train captures of B; test on B's test captures. Both directions (VLC → 5G, 5G → VLC), on the multi-source categories. Compare no adaptation / re-centering / continued packet-level JEPA / continued packet + host-context JEPA / DANN / MMD / TENT-style entropy TTA. Report source accuracy after adaptation (forgetting) and the A2 guard against held-back target labels | does the model adjust to a new environment without labels? (A2) |
+| E8 | **unlabelled adaptation to a new network** (C4): train on source A, with B excluded from phase 1 (F29, F41); adapt with *unlabelled* train captures of B; test on B's test captures. **Primary settings (F37):** (a) CESNET-TLS-Year22 time shift: train on early weeks, adapt on later weeks' unlabelled flows, test on later labelled flows, respecting the exporter-change break (F11); packet-level objectives only, no host context; (b) a controlled network shift from R0: same apps, same device, network A → network B (F40). **Secondary, caveated:** VLC ↔ 5G on the three categories with both sides (video_on_demand, video_conferencing, metaverse), where the target is mostly apps the source never saw. Compare no adaptation / re-centering / continued packet-level JEPA / continued packet + host-context JEPA / DANN / MMD / TENT-style entropy TTA. Report source accuracy after adaptation (forgetting) and the A2 guard against held-back target labels | does the model adjust to a new environment without labels? (A2) |
 | E9 | **drift**: train on earlier captures, test on later ones (where a dataset has dates), plus Step 8 perturbations as simulated drift | do the drift signals fire when accuracy actually drops? (A3) |
 | E10 | **early decision**: accuracy vs average packets used, against fixed N = 8 … 64 | how early can a flow be decided at a given precision? (A5) |
 | E11 | **context ablation**: no context / hand-crafted P / learned context encoder / learned + host-context JEPA; × window W (10 / 60 / 300 s); × past-only vs past + concurrent; × trained on single-app vs mixed captures. Each tested on single-app, synthetic mixed and (if available) real mixed pcaps | is context the contribution, and does it survive mixed traffic? (§4.11) |
@@ -441,13 +472,25 @@ E4 has two variants: an unseen app of a known category, which should give
 and one or two test captures per class, so a few seeds do not give stable
 numbers. Before E1 is fixed, R1 reports captures per class × source × split.
 Then:
-* **Splits:** repeated `StratifiedGroupKFold` over captures (e.g. 5 folds ×
-  5 repeats), with validation taken from the training folds. Classes with
-  fewer than 3 captures are reported separately and never averaged into
-  macro-F1 without a note.
-* **Folds need groups.** A class needs at least as many groups (captures, or
-  sites / games, F26) as folds. Classes below that use leave-one-capture-out
-  or are reported separately; single-capture apps fall under F26's remedies.
+* **F36: groups per app decide the folds.** Groups are captures, or sites
+  (web) and games (cloud gaming) per F26:
+
+  | ≥ 5 groups | 3–4 groups | 1–2 groups |
+  |---|---|---|
+  | web (6 sites), spotify 6, teams 6, KT_GameBox 10, Zepeto 10, GeForce_Now 9, Battleground 9, Teamfight_Tactics 9, YouTube_Live 5 | netflix 4, prime 4, roblox 3, youtube 3 (VLC); Naver_NOW 4, Zoom 3 (5G); xbox 3 games | MS_Teams 2, AfreecaTV 2, Netflix 1, YouTube 1, Roblox 1, Google_Meet 1 (5G) |
+
+  With 5 folds, 13 of the 22 apps would be missing from some test folds.
+  Recount after F38 and on the raw 5G pcaps; the protocol below assumes the
+  present counts.
+* **Splits:** repeated `StratifiedGroupKFold` with **3 folds × several
+  repeats** (e.g. 3 × 5) as the main protocol, with pooled out-of-fold
+  predictions so every group is predicted once per repeat. Validation is one
+  group per class taken from the training folds where the class has at least
+  3 training groups; otherwise that class has no validation group and relies
+  on stage-level thresholds (below).
+* **Apps with 1–2 groups** use leave-one-group-out, reported in a separate
+  table and never averaged into macro-F1 without a note; single-capture apps
+  fall under F26's remedies.
 * **Confidence intervals:** bootstrap over *captures* on the **pooled
   out-of-fold predictions** (each capture predicted once per repeat), not
   within a fold, which holds about one test capture per class and gives
@@ -456,8 +499,8 @@ Then:
   folds share data, so a plain paired t-test over the 25 fold results
   overstates significance: use the Nadeau–Bengio corrected resampled t-test,
   or a paired bootstrap over captures on pooled out-of-fold predictions.
-* **Compute budget.** 5 × 5 repeats for the cheap baselines (B1, B2) and the
-  kNN / probe stages; 5 × 1 (one repeat) for anything that retrains JEPA, with
+* **Compute budget.** 3 × 5 repeats for the cheap baselines (B1, B2) and the
+  kNN / probe stages; 3 × 1 (one repeat) for anything that retrains JEPA, with
   the difference stated. JEPA pretraining is never shared between folds whose
   test captures differ.
 * **Per-capture results** are always available (F15), so a single odd
@@ -470,10 +513,10 @@ Then:
   Leaving captures out of the kNN index is **not** enough: the SupCon encoder
   was trained on those captures, so their distances are tighter than a test
   capture's and thresholds come out too strict (F30). Calibrate on the
-  validation captures of the fold (encoder not trained on them), pooled
-  across the categories of a stage when a category has too few; a category
-  with too few validation captures falls back to the stage's global
-  threshold, and the report says so. Nested retraining (inner folds) is the
+  validation groups of the fold (encoder not trained on them). **By default
+  thresholds are per stage**, pooled across categories (F36); a category gets
+  its own threshold only where it has at least 2 validation groups, and the
+  report lists which categories do. Nested retraining (inner folds) is the
   clean alternative if compute allows.
 * **E7 few-shot:** k labelled flows are drawn from k *different* captures
   where possible; k flows from one capture is not k examples.
@@ -1150,7 +1193,7 @@ These come from the literature check and apply to every protocol in §4.5.
 | A-H1 | flow level: host-context JEPA vs masked flow reconstruction (GraphIDS-style; target S and H of the masked flow) vs no flow-level objective; × share of single-app windows in pretraining (F20) | C2 |
 | A-C1 | E11 as in §4.11, with mixtures stratified same-source / cross-source, plus real mixed tests; context purity (binned) and probes in every cell; first with a supervised context encoder, then with host-context pretraining | C1 |
 | A-C2 | context with vs without Background-by-rule (DNS) flows; scoring on app flows only / with Background / `label_scope: app_all` (F24) | C1 |
-| A-D1 | E8 adaptation: no adaptation / re-centering / continued packet JEPA / continued packet + host-context JEPA / DANN / MMD / TENT, both directions (F17) | C4 |
+| A-D1 | E8 adaptation: no adaptation / re-centering / continued packet JEPA / continued packet + host-context JEPA / DANN / MMD / TENT on the F37 settings (CESNET time shift, R0 network shift; VLC ↔ 5G secondary) (F17, F37) | C4 |
 | A-S1 | SupCon on vs off, for closed-set accuracy **and** unknown AUROC / FPR@95TPR on held-out apps (F5: metric objectives can hurt rejection) | engineering choice |
 
 **Evaluation fixes:**
@@ -1169,7 +1212,14 @@ These come from the literature check and apply to every protocol in §4.5.
 | F27 OS shortcut | VLC YouTube Linux-only, Roblox Windows-only; OS probe reported for those classes |
 | F28 PCAPdroid VPN mode | Verify wire-level fidelity before collecting; root mode or AP capture if needed; app info stored in pcapng |
 | F29 pretraining scope | Target source excluded from phase 1 in E2 / E3 / E8; held-out apps excluded in E4 / E7 (transductive variant separate) |
-| F30 statistics | Bootstrap on pooled out-of-fold predictions; Nadeau–Bengio corrected test; groups ≥ folds; thresholds on validation captures, not leave-out of training captures; JEPA 5 × 1 |
+| F30 statistics | Bootstrap on pooled out-of-fold predictions; Nadeau–Bengio corrected test; groups ≥ folds; thresholds on validation captures, not leave-out of training captures |
+| F36 folds from group counts | 3 folds × repeats; leave-one-group-out for apps with 1–2 groups, separate table; stage-level thresholds by default, per category only with ≥ 2 validation groups; JEPA 3 × 1 |
+| F37 C4 evidence | Primary E8 on CESNET-TLS-Year22 time shift and an R0 controlled network shift; VLC ↔ 5G secondary on three categories; cloud gaming separate in E3 |
+| F38 incomplete VLC copy | Re-download Zenodo 15121418 (58 files) and verify checksums before R1 |
+| F39 fidelity A′ | PCAPdroid VPN-mode pcaps declare retransmission / reordering / handshake timing (and possibly downstream sizes) unavailable; dropout hides the same on level A |
+| F40 factorial R0 | One collection: apps × device × network × single / mixed, one capture method |
+| F41 exclusion side paths | Excluded target / held-out apps also kept out of mixtures, Background pool, scalers, index, calibration, duplicate reference; tested |
+| F42 service mismatch | `prior_mismatch` compares the matched service with the capture's app (PREPROCESSING_V2 Step 5) |
 | F22 E6 ground truth | E6 primarily on the on-device-labelled set; D1 reports Net-JEPA with and without context; QUIC SNI rewrite tested (§4.9) |
 | F31 E6 conditions | D1 = names hidden + nDPI IP detection off (strict); D1′ = same pcaps, IP detection on (realistic); plausible same-length hostnames; MIRAGE-2019 in E6 only if pcaps exist |
 
@@ -1250,8 +1300,8 @@ src/netjepa/
 
 ## 7. Roadmap
 
-Reordered twice: after the literature check, and after the review of the
-revised plan (F17–F25). Track R (the research core) comes before track S
+Reordered after the literature check, after the review of the revised plan
+(F17–F25), and revised against the real data counts (F26–F42). Track R (the research core) comes before track S
 (the system), because R decides whether the paper's claims hold. Within R,
 the order follows what each claim needs, so the headline claim C1 does not
 wait for JEPA. Each stage ends with something runnable and a test.
@@ -1261,7 +1311,7 @@ wait for JEPA. Each stage ends with something runnable and a test.
 | Stage | Deliverable | Done when |
 |---|---|---|
 | 0 ✅ | Package split + removal of v1 (`refactor/split-prep-train`) | tests green, pushed |
-| R0 | **Start data collection now, in parallel with R1** (longest lead time). First the F28 fidelity check on one PCAPdroid capture (choose VPN mode, root mode or AP capture from it). Then: more captures of the single-capture cross-source apps (netflix, youtube, roblox, google_meet, microsoft_teams; F26); PCAPdroid captures with several apps running (real mixed, on-device labels, F7); live_streaming and online_gaming on a second device, then audio_streaming and cloud gaming (F18 priorities); check ITC-Net-MingledApp's format and labels | F28 check done and capture method fixed; collection plan and first captures; ITC usable or not, decided |
+| R0 | **Start data collection now, in parallel with R1** (longest lead time). First the F28 fidelity check on one PCAPdroid capture (choose VPN mode, root mode or AP capture from it). Then **one factorial collection (F40)**: shared apps (netflix, youtube, microsoft_teams, roblox, google_meet) × {phone, desktop} × {network A, network B} × {single-app, mixed}, about 3 sessions per cell, all with one capture method (AP / router capture, PCAPdroid on the phone for per-socket labels). It covers F18 (second device), F26 (more captures of single-capture apps), F28 (one method), C1 (real mixed, on-device labels, F7) and C4 (controlled network shift, F37). Next, live_streaming and online_gaming on a second device, then audio_streaming and cloud gaming (F18 priorities). Devices of other people only with their consent. Check ITC-Net-MingledApp's format and labels | F28 check done and capture method fixed; collection plan and first captures; ITC usable or not, decided |
 | R1 | **Data:** 5G raw pcaps downloaded and run through v2 (F1; budget about 0.5 TB of storage and check memory on multi-hour single captures, since Steps 3, 4 and 6 hold one capture in memory); Prime Video folder and per-app capture counts rechecked on the raw pcaps (F18, F26); capture tool and link type of the 5G pcaps checked (F28); web grouped by site and cloud gaming by game; real-data run of steps 1–8 on VLC, 5G, cloud gaming; `domains.yaml` approved; **captures per class × source × split reported** (F19); cross-split duplicate-sequence check (F4); artefact handling (F15) | step 1–8 reports; capture-count table; split protocol fixed from it; duplicate rate; source-confounded categories listed |
 | R2 | **Baselines B1–B4** on R1's splits with the F19 statistics (P8) | baseline table with capture-level CIs; the bar for C3 is known before any JEPA tuning |
 | R3 | **Mixing and context sets:** fix Step 8 mixed-capture address rewrite; `mix.py` with same-/cross-source strata and randomised composition (F6) and per-packet provenance (F34); context sets in Step 6, Background-by-rule flows excluded (F24); context purity diagnostic | a test shows mixed flows really share a host and every merged flow maps to one original flow (F34); purity reported per split |
@@ -1269,7 +1319,7 @@ wait for JEPA. Each stage ends with something runnable and a test.
 | R5 | **Input-level masking** (F2, F21): mask before the encoder; S / H / B left out of the packet-level JEPA; DBSCAN term removed | unit test: the pretraining input depends only on visible packets |
 | R6 | **C3, packet level:** ablations A-P1, A-P2 and SupCon on / off A-S1 (F5) | C3 table vs B1–B4; isotropy; unknown AUROC |
 | R7 | **C2, host context:** host-context JEPA with the F20 controls (mixture-heavy pretraining, P dropped for masked flows, VICReg on both levels); ablation A-H1 | A-H1 table; capture probe on host-context embeddings |
-| R8 | **C4, adaptation:** E8 / A-D1 in both directions with DANN / MMD / TENT baselines and the guard checked on held-back labels (F11, F12, F17) | adaptation table; guard false-accept rate |
+| R8 | **C4, adaptation:** E8 / A-D1 with DANN / MMD / TENT baselines and the guard checked on held-back labels (F11, F12, F17), primarily on CESNET-TLS-Year22 time shift and the R0 network shift; VLC ↔ 5G as a secondary table (F37) | adaptation table; guard false-accept rate |
 | R9 | **Benchmarks:** MIRAGE / UTMobileNet (tcbench) and CESNET (DataZoo) converters; E0 / E2 / E3; external models B5, required tier first (F25) | results table vs earlier work |
 
 **Dependencies between tracks (F25).**
@@ -1278,12 +1328,18 @@ wait for JEPA. Each stage ends with something runnable and a test.
   inside R9, or schedule S2–S3 before R9. MIRAGE-2019 via tcbench may be
   usable earlier, depending on what tcbench exports.
 * The E6 primary table (F22) needs the R0 on-device-labelled captures.
+* **C4's primary evidence (F37) needs a level-C converter for
+  CESNET-TLS-Year22** (a minimal S2 + S3, or the R9 converter brought
+  forward) and the R0 network-shift captures. R8 cannot start on VLC ↔ 5G
+  alone.
 * S4's two-level labels are not needed for R1–R8: those use flat app labels
   with a category column, and the two-level classifier is added in S4.
 
 **Minimum paper if time runs short:** R0–R4 (C1) + R5–R6 (C3; R6 needs R5's
 input-level masking) + R8 (C4, packet-level continued JEPA only, since the
-host-context variant needs R7), with B1–B4 and the required B5 tier. C2 (R7) and the wider benchmarks (R9) then
+host-context variant needs R7; on CESNET-TLS-Year22 time shift, which needs a
+minimal level-C converter, plus the R0 network shift if collected in time),
+with B1–B4 and the required B5 tier. C2 (R7) and the wider benchmarks (R9) then
 strengthen it but are not needed for a coherent submission.
 
 **Track S: the system (engineering; may become a separate paper, F14)**
@@ -1336,6 +1392,7 @@ submissions.
 | The JEPA pretext leaks its target via context features (F2, F21) | input-level masking, S / H / B left out of the packet-level JEPA (R5), before any JEPA result |
 | Pretraining adds nothing over simple baselines | baselines first (R2); the claim is restricted to where JEPA wins (low-label, cross-source, open-set); C1 does not depend on it (R4) |
 | Too few captures per class for stable numbers (F19, F26) | real counts in §4.1; repeated grouped k-fold where groups ≥ folds, pooled out-of-fold bootstrap CIs, corrected paired tests, label budgets in captures, thresholds on validation captures (F30); new captures of single-capture apps (R0) |
+| C4 has too little target data on VLC ↔ 5G (F37) | primary E8 on CESNET-TLS-Year22 time shift and the R0 network shift; VLC ↔ 5G secondary |
 | Cross-source claims rest on one 5G capture per app (F26) | collect more (R0); otherwise within-capture time-block protocol, reported as weaker and kept apart |
 | PCAPdroid VPN-mode pcaps are not wire-level (F28) | fidelity check before collecting; root mode or AP capture |
 | OS acts as a class label in VLC (F27) | OS probe on the affected classes; caveat on VLC stage-2 video_on_demand |
@@ -1395,9 +1452,12 @@ submissions.
 18. **Adaptation as a research claim (C4, F17):** proposal: yes, so the paper
     matches the research topic's "adaptive". The alternative is to drop
     "adaptive" from the thesis title.
-19. **Split and calibration protocol (F19):** proposal: repeated grouped
-    k-fold (5 × 5), capture-level bootstrap CIs, label budgets of 1 / 2 / 4 /
-    all captures per class. Final numbers fixed after R1's capture counts.
+19. **Split and calibration protocol (F19, F36):** proposal: repeated
+    grouped 3-fold (3 × 5; JEPA 3 × 1), leave-one-group-out for apps with 1–2
+    groups, bootstrap CIs over groups on pooled out-of-fold predictions,
+    stage-level thresholds, label budgets of 1 / 2 / 4 / all captures per
+    class where a class has them. Final numbers fixed after R1's recount
+    (F38, raw 5G pcaps).
 20. **Context set contents (F24):** proposal: exclude Background-by-rule
     (DNS etc.) flows from context tokens by default; keep helper flows.
 21. **External baselines (F25):** proposal: TrafficScope and one byte model
@@ -1409,6 +1469,11 @@ submissions.
 23. **Capture method for new data (F28):** decided by the fidelity check:
     PCAPdroid VPN mode if it is wire-faithful enough, else root mode or AP
     capture with PCAPdroid for labels.
-24. **Pretraining scope in transfer and open-set protocols (F29):** proposal:
-    target / held-out data excluded from phase 1 in the main tables;
-    transductive variants reported separately.
+24. **Pretraining scope in transfer and open-set protocols (F29, F41):**
+    proposal: target / held-out data excluded from phase 1 and from every side
+    path (mixtures, Background pool, scalers, index, calibration, duplicate
+    reference) in the main tables; transductive variants reported separately.
+25. **Primary C4 setting (F37):** proposal: CESNET-TLS-Year22 time shift plus
+    the R0 network shift; VLC ↔ 5G secondary.
+26. **R0 design (F40):** proposal: the factorial collection, about 3 sessions
+    per cell, one capture method.
