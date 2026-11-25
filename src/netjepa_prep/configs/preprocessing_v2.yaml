@@ -44,7 +44,7 @@ sources:
     notes: "Kaggle carloshfm/cloud-gaming-network-telemetry (BSD-3)"
   fiveg:
     root: 5G_Traffic_Datasets
-    exclude: ["VLC_*", "CG_*"]    # v1's converted-CSV folders live in this tree
+    exclude: ["VLC_*", "CG_*"]    # CSV conversions of the VLC / CG pcaps (made by the old v1 tooling) live in this tree
     class_map:
       geforce_now: cloud_gaming
       kt_gamebox: cloud_gaming

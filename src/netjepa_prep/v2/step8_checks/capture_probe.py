@@ -3,7 +3,7 @@
 Inside each class, predict ``capture_id`` from the host context P and the
 window summary S only (stratified K-fold over flows). Accuracy far above
 ``chance`` means the context acts as a capture fingerprint, the shortcut that
-v1's whole-capture host statistics provided."""
+whole-capture host statistics (as in the original Net-JEPA features) provide."""
 from __future__ import annotations
 
 import numpy as np

@@ -75,15 +75,3 @@ def test_perturbations():
     assert 1050 < len(perturb(df, 'retransmission', 0.2, rng)) < 1150
     re = perturb(df, 'reordering', 0.2, rng)
     assert len(re) == 1000 and re['ts'].is_monotonic_increasing
-
-
-def test_v1_export_on_same_split(run8):
-    main(['check', 'v1_v2', '--run-dir', str(run8.ctx.run_dir)])
-    out = run8.ctx.run_dir / 'v1_export' / 'seed0'
-    train, test = pd.read_parquet(out / 'pretrain.parquet'), pd.read_parquet(out / 'test.parquet')
-    split = json.loads(run8.ctx.resolve('splits.json').read_text())['seeds']['0']
-    assert {split[c] for c in train['source_file']} == {'train'}
-    assert {split[c] for c in test['source_file']} == {'test'}
-    assert np.asarray(train['packet_sequence'].iloc[0].tolist()).shape == (64, 9)
-    assert len(train['flow_context'].iloc[0]) == 15
-    assert (run8.ctx.report('step8_v1_v2.md')).is_file()

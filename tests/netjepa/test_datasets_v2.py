@@ -39,7 +39,7 @@ def test_dataset_items_and_samplers(run_dir):
     assert cap.classes == ['video_on_demand', 'web_browsing'] and len(cap) > len(FlowDatasetV2(run_dir, 0, 'test'))
 
 
-def test_adapter_runs_v1_model_on_v2_batches(run_dir):
+def test_adapter_runs_model_on_v2_batches(run_dir):
     from torch.utils.data import DataLoader
     from netjepa.adapters.v2 import NetJEPAV2
     from netjepa.datasets.v2 import FlowDatasetV2

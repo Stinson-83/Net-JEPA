@@ -1,6 +1,6 @@
 """Network-behaviour augmentations on a v2 packet sequence (numpy, raw X).
 
-Same family as v1 (Horowicz et al., IEEE TNSM 2024): timing rescale and packet
+Network-behaviour augmentations (Horowicz et al., IEEE TNSM 2024): timing rescale and packet
 loss. They act on the unnormalised X of Step 6, where
 ``X[:, 2] = log1p(gap_ms) / 10`` and ``X[:, 3]`` marks the first packet."""
 from __future__ import annotations

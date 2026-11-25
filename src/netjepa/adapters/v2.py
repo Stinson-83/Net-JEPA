@@ -1,14 +1,14 @@
-"""Adapter that lets the UNCHANGED v1 NetJEPA modules train on v2 tensors.
+"""Adapter that runs the Net-JEPA model (``netjepa.model``, unchanged) on v2 tensors.
 
   * temporal encoder input: X (15 per packet instead of 9), X_mask as the
     key-padding mask;
   * context encoder input: concat(S, H, P, P_valid [, burst embedding]) instead
-    of the 15-d v1 context C;
+    of the original 15-d flow context;
   * B is encoded by a small MLP or a 1-layer Transformer (masked mean pooled)
     and appended to the context — config ``burst_encoder: none | mlp | transformer``.
 
-No v1 file is modified: ``NetJEPA`` already takes ``packet_feat_dim`` and
-``flow_ctx_dim`` as constructor arguments. The known model-side issues
+``NetJEPA`` already takes ``packet_feat_dim`` and ``flow_ctx_dim`` as
+constructor arguments, so the model code needs no change. The known model-side issues
 (masking after the encoder, VICReg terms on the stop-grad target, inert
 DBSCAN) are deliberately left as they are."""
 from __future__ import annotations
@@ -39,7 +39,7 @@ class BurstEncoder(nn.Module):
 
 
 class NetJEPAV2(nn.Module):
-    """v1 NetJEPA + the v2 context adapter. Every method takes a batch dict
+    """NetJEPA + the v2 context adapter. Every method takes a batch dict
     from ``FlowDatasetV2`` (already on the right device)."""
 
     def __init__(self, shapes: dict, burst_encoder: str = 'mlp', burst_dim: int = 32, **model_kwargs):

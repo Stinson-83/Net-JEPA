@@ -9,8 +9,8 @@ without any change here.
 
 label_mode
     'flow'     Step 5 per-flow labels (8 classes + Background); pools as built by Step 7.
-    'capture'  v1 semantics for the v1-vs-v2 comparison: every flow of a capture
-               carries the capture's class; 'finetune' / 'val' / 'test' are then
+    'capture'  capture-level labels (the original Net-JEPA setting, for comparison):
+               every flow of a capture carries the capture's class; 'finetune' / 'val' / 'test' are then
                ALL flows of the train / val / test captures."""
 from __future__ import annotations
 

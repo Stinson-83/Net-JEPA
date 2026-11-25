@@ -1,4 +1,4 @@
-"""Train the v1 Net-JEPA architecture on preprocessing-v2 tensors.
+"""Train Net-JEPA on preprocessing-v2 tensors.
 
     python -m netjepa.scripts.train_v2 --run-dir data/processed_v2/<run_id> --seed 0 \\
         --ckpt-dir checkpoints/v2 --device cuda [--phase all|1|2b|3] [--label-mode flow|capture]
@@ -9,9 +9,9 @@ Phase 1  JEPA pretraining on the `pretrain` pool (labels ignored): VICReg on
 Phase 2b supervised contrastive fine-tuning on `finetune`, then alpha-centering.
 Phase 3  frozen encoder, cosine k-NN fitted on `finetune`; scored on `val` and `test`.
 
-The model code is v1's, reused through netjepa.adapters.v2 (masking is still
-applied after fusion and the DBSCAN term is omitted because it never activated
-in v1 — both are model-side issues outside the preprocessing work). Hyper-
+The model is the original Net-JEPA architecture, run through netjepa.adapters.v2
+(masking is still applied after fusion and the DBSCAN term is omitted because it
+never activated — both are model-side issues outside the preprocessing work). Hyper-
 parameters must be chosen on the val pool; test is only reported."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from netjepa.datasets.v2 import (FlowDatasetV2, make_class_balanced_sampler,  # 
                                      make_pretrain_sampler)
 from netjepa.loss.supcon import supcon_loss  # noqa: E402
 from netjepa.loss.vicreg import vicreg_loss  # noqa: E402
-from netjepa.training.phase1 import _adaptive_mask, _masked_mean  # noqa: E402
+from netjepa.training.masking import adaptive_mask, masked_mean  # noqa: E402
 from netjepa.training.scheduler import ema_momentum  # noqa: E402
 
 DEFAULT_CFG = Path(__file__).resolve().parents[1] / 'configs' / 'v2_model_adapter.yaml'
@@ -64,7 +64,7 @@ def phase1(model, args, cfg, device) -> None:
         for batch in loader:
             batch = _to(batch, device)
             true_len = max(int(batch['X_deg_mask'].sum(dim=1).median().item()), 2)
-            visible, masked = _adaptive_mask(true_len, mk['short_flow_threshold'],
+            visible, masked = adaptive_mask(true_len, mk['short_flow_threshold'],
                                              mk['short_flow_ratio'], mk['normal_flow_ratio'])
             fused = model.forward_online(batch, degraded=True)
             pred = model.core.predictor(fused[:, visible, :], masked)
@@ -74,8 +74,8 @@ def phase1(model, args, cfg, device) -> None:
                 on = model.core.temporal_encoder(batch['X_deg'], batch['X_deg_mask'])
                 with torch.no_grad():
                     tg = model.core.target_temporal(batch['X'], batch['X_mask'])
-                align, _ = vicreg_loss(_masked_mean(on, batch['X_deg_mask']).unsqueeze(1),
-                                       _masked_mean(tg, batch['X_mask']).unsqueeze(1).detach(), **vic)
+                align, _ = vicreg_loss(masked_mean(on, batch['X_deg_mask']).unsqueeze(1),
+                                       masked_mean(tg, batch['X_mask']).unsqueeze(1).detach(), **vic)
                 loss = loss + loss_cfg['align_weight'] * align
             opt.zero_grad()
             loss.backward()

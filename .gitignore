@@ -4,9 +4,6 @@ __pycache__/
 .venv/
 venv/
 *.joblib
-# but DO ship the fitted UMAP reducer the live server reuses to place
-# newly-inferred flows into the exported cloud's 2D space
-!webui/public/data/*/umap.joblib
 *.pt
 data/processed/
 data/processed_gen/
@@ -20,14 +17,6 @@ wandb/
 dist/
 build/
 
-# server-side live inference store (grows at runtime, not a source artifact)
-src/server/data/
-
-# Makefile runtime artifacts (install sentinel, demo server pid/log)
-.make-installed
-.netjepa-server.pid
-netjepa-server.log
-
 # Claude Code runtime/session artifacts (locks, etc.)
 .claude/
 eval_da_baseline/
@@ -40,12 +29,16 @@ scripts_deck/
 NetJEPA_Architecture.png
 NetJEPA_Architecture.pdf
 
-# 8-class common-traffic-type dataset.
-# The derived metadata-only feature CSVs (data/traffic_csvs/) are committed for
-# reproducibility — see data/traffic_csvs/SOURCES.md for provenance/licenses.
-# The processed parquet/index (data/processed_traffic/) is rebuilt on demand.
-data/processed_traffic/
-
-# preprocessing v2 run outputs and raw captures
+# preprocessing run outputs, raw captures, old local outputs
 data/processed_v2/
 data/raw/
+data/processed_traffic/
+data/processed_traffic_global/
+
+# local leftovers of the v1 system (lives on `main`): web UI deps, server logs
+webui/
+src/server/
+src/capture/
+src/flows/
+src/model/
+src/netjepa_prep/v1/

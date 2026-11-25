@@ -1,13 +1,12 @@
-# Preprocessing only (netjepa_prep, v1 + v2) — no torch. For training add requirements.txt.
+# Preprocessing (netjepa_prep) — no torch. For training add requirements.txt.
 numpy>=1.24.0
 pandas>=2.0.0
 pyarrow>=12.0.0
 scikit-learn>=1.3.0
 joblib>=1.3.0
 pyyaml>=6.0
-tqdm>=4.65.0
+# Tests (scapy builds the synthetic pcaps)
 scapy>=2.5.0
-# Tests (synthetic pcaps)
 pytest>=7.0
 # QUIC Initial SNI extraction (Step 2). Without it QUIC flows are labelled by DNS only.
 cryptography>=41.0

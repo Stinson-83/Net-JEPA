@@ -1,8 +1,9 @@
 # Net-JEPA: proposed architecture (draft for discussion)
 
 Status: **proposal only, nothing here is built yet.** It describes how I suggest
-taking the repository from where it is now (`netjepa_prep` + `netjepa`, v1 and
-v2 preprocessing) to the end goal. Decisions already made are marked ✅; open
+taking the repository from where it is now (branch `refactor/split-prep-train`:
+`netjepa_prep` with preprocessing v2, and `netjepa` with the model) to the end
+goal. Decisions already made are marked ✅; open
 ones are collected in [Open decisions](#10-open-decisions).
 
 ---
@@ -32,15 +33,17 @@ ones are collected in [Open decisions](#10-open-decisions).
 ## 3. Where we are now
 
 ```
-src/netjepa_prep/   v1/  Wireshark-CSV pipeline (paper results; frozen by regression test)
-                    v2/  pcap pipeline, steps 1-8 (synthetic-tested only)
-src/netjepa/        datasets/ (v1, v2) · adapters/v2 · model · training · evaluation · scripts
-src/server/, model/, capture/, flows/   app/server — still uses v1 features
+src/netjepa_prep/   v2/  pcap pipeline, steps 1-8 (synthetic-tested only)
+src/netjepa/        datasets/v2 · adapters/v2 · model · loss · training · scripts/train_v2
 ```
+
+The v1 system (CSV pipeline, published model, inference server, Signal Atlas
+web UI) was removed from this branch and remains on `main`.
 
 Gaps against the goals:
 
-* No v2 path for **a single new pcap**, so the app cannot use v2 features.
+* **No application.** There is no inference path for a new pcap, no server
+  and no UI. They are built from scratch on v2 (§4.6–4.7).
 * v2 reads **pcaps only**. The 5G data (packet-list CSVs) and other datasets
   cannot be ingested.
 * One label space (the capture's class). No per-dataset label mapping and no
@@ -115,7 +118,7 @@ from the values.
 
 **Model input.** Unavailable values are set to 0 *and* the availability bit is
 fed alongside them (`concat(x·avail, avail)`), so "missing" and "really zero"
-differ. This is a change to the v2 adapter only; the v1 model code stays as it
+differ. This is a change to the v2 adapter only; the model code stays as it
 is.
 
 **Availability dropout (training).** On full-fidelity flows, features are
@@ -195,8 +198,13 @@ its extractor.
 memory for one pcap. It is the same code as the batch pipeline; no labels are
 needed.
 
-The server (`src/server`) and `infer_pcap` switch to the inference flow in
-§4.7. v1 inference stays available for the published v1 model.
+The application is new code on top of the inference flow in §4.7:
+* `netjepa.inference`, a library function: pcap → result;
+* a command line (`python -m netjepa.inference <pcap>`);
+* a FastAPI service with an upload endpoint and a small report page served
+  by the same process (no separate front-end build).
+
+The v1 server and Signal Atlas UI on `main` are not reused.
 
 ### 4.7 The application's output: every flow classified, plus the app distribution
 
@@ -256,7 +264,7 @@ is flow count, as requested, with app shares computed over app flows only and
 Background / unknown / too short listed separately. Outputs:
 `<pcap>.flows.csv` (one row per flow: 5-tuple and times for inspection, class,
 confidence, top-3 classes, evidence name) and `<pcap>.summary.json`, both
-shown in the web UI.
+shown on the report page.
 
 **Correcting the shares (optional).** Even a good per-flow classifier biases
 the distribution, because its errors are not symmetric between classes.
@@ -469,7 +477,7 @@ work. The rest are built in the repository, and the reason is recorded here.
 | CICFlowMeter | statistics only (no packet sequence), plus the termination and timeout bugs reported by Engelen et al. 2021 |
 | QuaPy (share correction) | the correction is a few lines (confusion-matrix inversion, optionally EM), but ours must work per level, with the unknown / Background / too-short buckets and connection merging. QuaPy is expected to need wrapping for that (to check). It may serve as a test oracle for the flat case |
 | PyTorch-OOD ("unknown" detection) | the kNN stages already give distances and vote margins at both levels; a calibrated threshold is consistent with them. Revisit only if E4 shows it is not enough |
-| Gradio / Streamlit | the existing `webui` + FastAPI server already exist; the report becomes a new view there |
+| Gradio / Streamlit | quick to start, but a second app framework next to the API. A FastAPI service with one static report page covers upload → table → download with fewer moving parts. Gradio stays an option for a throw-away demo |
 | tcpreplay / tcprewrite | nothing needs live replay; mergecap / editcap cover file-level mixing |
 | Hydra / MLflow | YAML configs with `--set` overrides and wandb already cover config and tracking |
 
@@ -477,7 +485,6 @@ work. The rest are built in the repository, and the reason is recorded here.
 
 ```
 src/netjepa_prep/
-  v1/                     unchanged (paper reproduction)
   v2/
     ingest/               pcap.py (current reader), wireshark_csv.py, <dataset>.py ...
     featurize.py          featurize_pcap: steps 2-6 for one capture, in memory
@@ -496,8 +503,8 @@ src/netjepa/
   bundle.py               export / load / validate a model bundle
   inference/              pcap -> per-flow (category / app) -> two-level distribution report;
                           optional "nDPI says" column when nfstream is installed
+  app/                    FastAPI service: upload pcap -> report page / JSON / CSV
   scripts/                train_v2, evaluate_v2 (per protocol), export_bundle
-src/server/ …             uses netjepa.inference
 ```
 
 ## 7. Roadmap
@@ -506,8 +513,8 @@ Each stage ends with something runnable and a test.
 
 | Stage | Deliverable | Done when |
 |---|---|---|
-| 0 | Commit the package split (`refactor/split-prep-train`) | tests green, pushed |
-| 1 | `featurize_pcap` + model bundle + `netjepa.inference`; server and `infer_pcap` on v2 | a synthetic pcap gives the same features in batch and app paths (test) |
+| 0 ✅ | Package split + removal of v1 (`refactor/split-prep-train`) | tests green, pushed |
+| 1 | `featurize_pcap` + model bundle + `netjepa.inference` (CLI) + `netjepa.app` (FastAPI + report page) | a synthetic pcap gives the same features in batch and app paths (test) |
 | 2 | Ingest layer + `wireshark_csv` converter (5G) | a pcap and its Wireshark CSV export give matching packet tables except declared-missing fields (test) |
 | 3 | Availability masks + dropout in steps 6–7 and the adapter | source probe including availability is near chance on synthetic mixed data |
 | 4 | Taxonomy (category → app) + dataset configs + protocols E0–E5; nDPI second-opinion labels | each protocol reproducible from one command |
@@ -520,8 +527,8 @@ Each stage ends with something runnable and a test.
 
 ## 8. What stays the same
 
-* v1, byte for byte. It remains the reproduction path for the published
-  results.
+* `main` keeps v1 untouched: the reproduction path for the published results,
+  and the baseline for a v1-vs-v2 comparison on the same captures.
 * The v2 steps, labelling rules, splits and checks. They are extended, not
   replaced.
 * The one-way dependency: `netjepa_prep` never imports `netjepa` or torch.
@@ -553,7 +560,8 @@ Each stage ends with something runnable and a test.
    stop-grad target): leave as they are, or schedule after stage 4.
 5. **"Unknown" policy:** threshold on kNN distance (proposal), or a separate
    open-set classifier.
-6. **Committing the package split** (stage 0): still staged, not committed.
+6. ✅ **Package split and v1 removal** (stage 0): done on
+   `refactor/split-prep-train`; v1 remains on `main`.
 7. **Distribution headline:** share of flows (as requested; proposal: count
    connections, merging active-timeout continuations), of bytes, or both shown.
    Also the minimum flow length below which a flow is "too short" (proposal:

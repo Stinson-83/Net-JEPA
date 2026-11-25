@@ -2,11 +2,12 @@
 
 v2 turns raw `.pcap` / `.pcapng` files into per-flow tensors that describe
 **application behaviour only**, using nothing that is unavailable at decision
-time. It lives next to v1 and does not change it.
+time. It replaces the original (v1) preprocessing, which remains on the `main`
+branch; v1 is described below for reference.
 
 | | v1 | v2 |
 |---|---|---|
-| Code | `src/netjepa_prep/v1/` | `src/netjepa_prep/v2/` (+ `src/netjepa/datasets/v2.py`, `src/netjepa/adapters/v2.py`) |
+| Code | `main` branch: `src/netjepa/data/`, `scripts/build_traffic_dataset.py` | `src/netjepa_prep/v2/` (+ `src/netjepa/datasets/v2.py`, `src/netjepa/adapters/v2.py`) |
 | Input | Wireshark packet CSVs (pcaps are first converted to that CSV form) | raw pcaps only, one extractor for every source |
 | Label | the capture's class, for every flow | per flow: app / Background / uncertain |
 | Context | first-64-packet statistics + whole-capture host statistics | observation-window statistics + past-only host statistics |
@@ -19,8 +20,8 @@ captures. **It has not been run on the real datasets yet** — see
 ## Running it
 
 ```bash
-pip install -r requirements.txt -r requirements-prep.txt
-make v2-test                                        # synthetic-pcap tests + v1 regression test
+make install                                        # or make install-prep: preprocessing only
+make test                                           # synthetic-pcap tests
 
 # steps 1-7 -> data/processed_v2/<run_id>/
 python -m netjepa_prep.v2.cli run --set paths.raw=/path/to/net_data
@@ -30,9 +31,6 @@ python -m netjepa_prep.v2.cli run --run-dir data/processed_v2/<run_id> --steps 5
 
 python -m netjepa_prep.v2.cli check all --run-dir data/processed_v2/<run_id>
 python -m netjepa.scripts.train_v2 --run-dir data/processed_v2/<run_id> --device cuda
-
-# v1, unchanged (arguments are passed straight to build_traffic_dataset)
-python -m netjepa_prep.v2.cli run --pipeline v1 --raw_dir ... --parquet_out ...
 ```
 
 `paths.raw` must contain one folder per source (`sources.*.root` in the
@@ -61,6 +59,9 @@ Steps 1–4 and 6 process one capture per worker process.
 
 ## v1 as implemented (reference)
 
+The v1 code is no longer in this branch; it is on `main` (paths below refer to
+`main`).
+
 Details the paper leaves open, read from the code.
 
 **Packet sequence, 9 values per packet** (`data/features.py`):
@@ -74,7 +75,7 @@ Details the paper leaves open, read from the code.
 | 7 | `min(rtt, 2 s) / 2`, the flow's RTT repeated on every packet |
 | 8 | RTT-valid flag, repeated |
 
-RTT (`data/rtt.py`): SYN→SYN-ACK, else ClientHello→ServerHello, else first
+RTT (`src/netjepa/data/rtt.py` on `main`): SYN→SYN-ACK, else ClientHello→ServerHello, else first
 client packet → first later server packet; valid if 0 < rtt < 5 s. Padding is
 zeros with a boolean mask (True = real).
 
@@ -322,18 +323,18 @@ FlowXpert split flows at random; splitting by capture is stricter.
 
 ### Model adapter
 
-`netjepa/adapters/v2.py` wraps the unchanged v1 `NetJEPA`: packet input 15-d with
+`netjepa/adapters/v2.py` wraps the unchanged Net-JEPA model (`netjepa.model.NetJEPA`): packet input 15-d with
 `X_mask` as padding mask; context = `concat(S, H, P, P_valid)` plus a burst
 embedding (`adapter.burst_encoder`: `none | mlp | transformer`).
 `scripts/train_v2.py` runs the three phases on v2 pools and reports val and
 test. Masking is still applied after fusion and the DBSCAN term is left out
-(it never activated in v1); the dataset exposes raw X and masks so input-level
+(it never activated in v1 training); the dataset exposes raw X and masks so input-level
 masking can be added later without touching the data code.
 
 ## Step 8 — validation checks
 
 `python -m netjepa_prep.v2.cli check <name> --run-dir <run>`.
-All but `v1_v2` use a tabular classifier on flattened features
+All checks use a tabular classifier on flattened features
 (`step8.classifier`: XGBoost if installed, else scikit-learn).
 
 | Check | What it does | Warning sign |
@@ -345,7 +346,6 @@ All but `v1_v2` use a tabular classifier on flattened features
 | `sensitivity` | idle timeout (Steps 4–7), burst gap, context window (Steps 6–7) | results swing with the setting |
 | `robustness` | drop / duplicate / delay data packets of the test captures, redo Steps 3–6 | sharp drop |
 | `mixed_capture` | merge pairs of test captures of different classes in time, redo Steps 3–6 | large drop that disappears without P |
-| `v1_v2` | writes a v1-format dataset for the same pcaps and split with v1's own code, and the commands to train both | — |
 
 The label audit is the Step 5 audit sample. `cli crosscheck --capture-id <id>`
 compares packet counts, payload bytes and retransmission / out-of-order counts
@@ -355,7 +355,7 @@ with tshark, and flow counts with NFStream, when those tools are installed.
 
 ## What was verified, and what was not
 
-Verified by `make v2-test` (59 tests) on Scapy-built captures: TLS flow with
+Verified by `make test` on Scapy-built captures: TLS flow with
 SNI; SNI across two TCP segments; retransmission and out-of-order flags; pure
 ACKs; keepalive; 20,000-byte offload → 14 virtual packets; QUIC long header and
 decrypted Initial SNI (plus RFC 9001 key vectors and an out-of-order two-packet
@@ -365,8 +365,8 @@ pcapng; RST then 5-tuple reuse; idle split; active-timeout continuation;
 mDNS background; exact duplicate; label scope; dominance fallback; a
 hand-computed 3-packet flow; past-only host context; identifier invariance;
 capture-level splits, pools and scalers; every Step 8 check; the CLI with
-parallel workers; and that v1's tensors are unchanged
-(`tests/netjepa_prep/test_v1_regression.py`).
+parallel workers; and that `netjepa_prep` imports neither `netjepa` nor torch
+(`tests/test_package_boundary.py`).
 
 Not verified:
 
@@ -385,8 +385,8 @@ Not verified:
    TLS / QUIC rows carry no ports, so they cannot go through v2. With the
    default config they are inventoried with `pcap_available = false` and
    skipped. Without them v2 has no live-streaming or online-gaming class.
-   Decide: obtain the pcaps, or run v2 on six classes and keep 5G as a v1-only
-   experiment.
+   Decide: obtain the pcaps, add a converter for the Wireshark CSVs (proposed in
+   `docs/ARCHITECTURE_PROPOSAL.md` §4.1), or run v2 on six classes.
 2. **Run Steps 1–4**, then read `step2_parse.csv` (tunnelled %, drops),
    `step3_cleaning_by_source.csv` and `step4_flow_audit.csv`.
 3. **Write `domains.yaml`** from `step5_sni_dns_discovery.csv`, choose
@@ -394,7 +394,8 @@ Not verified:
 4. **Fill the source documentation fields** (`device`, `capture_point`,
    `tunnelled`, `mixed_apps`) from the datasets' own documentation, and check
    whether any source ships per-flow labels (none is used at present).
-5. **Run Steps 6–8 and train** (`train_v2`, and the `v1_v2` comparison).
+5. **Run Steps 6–8 and train** (`make train`). A v1-vs-v2 comparison can be
+   run against the `main` branch with the same captures and `--label-mode capture`.
 6. Optional installs: tshark / capinfos, NFStream, GeoLite2-ASN.
 
 Decisions taken by default that you may want to change:

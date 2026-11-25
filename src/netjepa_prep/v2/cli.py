@@ -1,4 +1,4 @@
-"""Command line for the preprocessing pipelines.
+"""Command line for the preprocessing pipeline.
 
   # full v2 run (steps 1-7) into data/processed_v2/<run_id>/
   python -m netjepa_prep.v2.cli run --config my.yaml --set paths.raw=/data/net_data
@@ -14,9 +14,6 @@
   python -m netjepa_prep.v2.cli audit-score --run-dir <run> --csv audited.csv
   python -m netjepa_prep.v2.cli check source_probe --run-dir <run>
   python -m netjepa_prep.v2.cli crosscheck  --run-dir <run> --capture-id vlc_0003
-
-  # v1, unchanged: everything after `--pipeline v1` goes to build_traffic_dataset
-  python -m netjepa_prep.v2.cli run --pipeline v1 --raw_dir ... --parquet_out ...
 """
 from __future__ import annotations
 
@@ -30,7 +27,7 @@ from .config import RunContext, load_config, set_dotted, validate
 STEPS = {1: 'step1_inventory', 2: 'step2_parse', 3: 'step3_clean', 4: 'step4_flows',
          5: 'step5_label', 6: 'step6_features', 7: 'step7_assemble'}
 CHECKS = ['source_probe', 'capture_probe', 'ablation', 'accuracy_vs_n', 'sensitivity',
-          'robustness', 'mixed_capture', 'v1_v2']
+          'robustness', 'mixed_capture']
 
 
 def parse_steps(spec: str) -> list[int]:
@@ -83,19 +80,10 @@ def _context(args) -> RunContext:
 
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if '--pipeline' in argv and argv[argv.index('--pipeline') + 1] == 'v1':
-        i = argv.index('--pipeline')
-        rest = [a for a in argv[:i] + argv[i + 2:] if a != 'run']
-        from netjepa_prep.v1 import build_traffic_dataset
-        sys.argv = ['build_traffic_dataset'] + rest
-        build_traffic_dataset.main()
-        return
-
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
 
     r = sub.add_parser('run', help='run pipeline steps')
-    r.add_argument('--pipeline', choices=['v1', 'v2'], default='v2')
     r.add_argument('--config', default=None)
     r.add_argument('--steps', default='1-7')
     r.add_argument('--run-id', default=None)
@@ -117,7 +105,6 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument('--run-dir', required=True)
     c.add_argument('--seed', type=int, default=0)
     c.add_argument('--set', action='append', metavar='KEY=VALUE')
-    c.add_argument('--v1-dir', default=None, help='v1_v2: where to write the v1-format export')
 
     args = ap.parse_args(argv)
     if args.cmd == 'run':
@@ -140,8 +127,7 @@ def main(argv: list[str] | None = None) -> None:
         for name in (CHECKS if args.name == 'all' else [args.name]):
             ctx.log.info('── check: %s ──', name)
             mod = importlib.import_module(f'.step8_checks.{name}', __package__)
-            kwargs = {'v1_dir': args.v1_dir} if name == 'v1_v2' else {}
-            mod.run(ctx, seed=args.seed, **kwargs)
+            mod.run(ctx, seed=args.seed)
 
 
 if __name__ == '__main__':

@@ -52,13 +52,6 @@ def test_cli_end_to_end_parallel_and_rerun(tmp_path):
     assert not (child.run_dir / 'packets').exists()
 
 
-def test_v1_passthrough(capsys):
-    with pytest.raises(SystemExit) as e:
-        main(['run', '--pipeline', 'v1', '--help'])
-    assert e.value.code == 0
-    assert '--from-csvs' in capsys.readouterr().out          # v1's own argument parser answered
-
-
 def test_augmentation_keeps_structure():
     from netjepa.datasets.augment_v2 import degrade
     rng = np.random.RandomState(0)

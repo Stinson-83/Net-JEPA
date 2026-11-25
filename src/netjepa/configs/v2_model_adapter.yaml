@@ -1,6 +1,5 @@
-# Model / training settings for netjepa.scripts.train_v2 (v1 architecture on v2 tensors).
-# Values mirror configs/traffic.yaml so that a v1-vs-v2 comparison changes the
-# preprocessing only.
+# Model / training settings for netjepa.scripts.train_v2 (Net-JEPA on v2 tensors).
+# Values are those of the original Net-JEPA training configuration.
 model:
   d_model: 128
   ctx_dim: 64
