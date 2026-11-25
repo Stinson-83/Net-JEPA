@@ -18,7 +18,7 @@ classify a `.pcap`, and run the live demo. For *operating* the web UI once it's 
 
 ```bash
 pip install -r requirements.txt   # runtime deps (torch, scapy, fastapi, umap-learn, …)
-pip install -e .                  # register the src/ packages (netjepa, server, capture, flows, model)
+pip install -e .                  # register the src/ packages (netjepa_prep, netjepa, server, capture, flows, model)
 cd webui && npm install && cd ..  # front-end deps
 ```
 
@@ -27,7 +27,11 @@ installs automatically on first run and caches the result. The commands above ar
 of `make install`.
 
 All Python source lives under `src/` (layout in [implementation.md](implementation.md)). `pip install -e .`
-makes `netjepa`, `server`, etc. importable from any directory. This step is optional: the
+makes `netjepa_prep`, `netjepa`, `server`, etc. importable from any directory.
+
+**Preprocessing only (no torch):** `pip install -r requirements-prep.txt && pip install -e .`
+installs just what `netjepa_prep` (v1 and v2) needs, e.g. on a CPU box that only builds datasets;
+`pip install -e .[train]` / `.[serve]` / `.[all]` add the model and server dependencies. This step is optional: the
 training/eval scripts self-bootstrap their import path, and the server can be launched with
 `--app-dir src` (shown below).
 
@@ -78,7 +82,7 @@ Equivalently, by hand:
 
 ```bash
 python src/netjepa/scripts/fetch_assets.py --weights-only          # checkpoint from HF (no Kaggle)
-python -m netjepa.scripts.build_traffic_dataset --from-csvs \
+python -m netjepa_prep.v1.build_traffic_dataset --from-csvs \
     --csv_out data/traffic_csvs --parquet_out data/processed_traffic   # CSVs → parquet (no Kaggle)
 python -m netjepa.scripts.evaluate --config src/netjepa/configs/traffic.yaml \
     --checkpoint checkpoints/traffic8/phase3/final.pt
@@ -133,7 +137,7 @@ CFG=src/netjepa/configs/traffic.yaml
 
 # 1. Stage raw data (Kaggle 5G + VLC + cloud-gaming) then BUILD the 8-class dataset.
 python src/netjepa/scripts/fetch_assets.py --data-only --with-foldins   # stage raw captures
-python -m netjepa.scripts.build_traffic_dataset \
+python -m netjepa_prep.v1.build_traffic_dataset \
     --raw_dir <5G_dataset_root> \
     --csv_out data/traffic_csvs --parquet_out data/processed_traffic
 #    → per-type CSVs + {pretrain,downstream_train,test,fewshot_eta*}.parquet + labels.json
@@ -184,7 +188,7 @@ make latency
 
 ```bash
 # convert raw captures → Wireshark CSV (add a FOLDER_MAP entry for the new app/category)
-python src/netjepa/scripts/convert_vlc_pcap.py --vlc_dir <raw_dir> \
+python src/netjepa_prep/v1/convert_vlc_pcap.py --vlc_dir <raw_dir> \
     --out_dir <5G_dataset_root> --max_packets 600000
 # then re-run the training steps above
 ```
@@ -193,7 +197,7 @@ python src/netjepa/scripts/convert_vlc_pcap.py --vlc_dir <raw_dir> \
 
 ```bash
 # build a Kaggle-train / target-holdout split, then domain-adversarially adapt
-python src/netjepa/scripts/preprocess_kaggle.py --out_dir data/processed_gen \
+python src/netjepa_prep/v1/preprocess_kaggle.py --out_dir data/processed_gen \
     --holdout_folders VLC_Teams,VLC_Netflix,VLC_Prime,VLC_YouTube,VLC_Roblox
 python src/netjepa/scripts/train_phase2c.py --processed_dir data/processed_gen \
     --target_parquet data/processed_gen/vlc_adapt.parquet \
@@ -279,7 +283,7 @@ The dataset comes from **Kaggle**, not HF — we don't republish it (license "Un
 
 ```bash
 CFG=src/netjepa/configs/traffic.yaml
-python -m netjepa.scripts.build_traffic_dataset --raw_dir <path-to-5G_Traffic_Datasets> \
+python -m netjepa_prep.v1.build_traffic_dataset --raw_dir <path-to-5G_Traffic_Datasets> \
     --csv_out data/traffic_csvs --parquet_out data/processed_traffic
 python -m netjepa.scripts.train_phase1  --config $CFG --ckpt_dir checkpoints/traffic8/phase1 --device cuda
 python -m netjepa.scripts.train_phase2b --config $CFG --init_ckpt checkpoints/traffic8/phase1/final.pt --ckpt_dir checkpoints/traffic8/phase2b --device cuda

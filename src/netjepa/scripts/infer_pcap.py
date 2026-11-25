@@ -1,10 +1,10 @@
 """Run Net-JEPA inference on a .pcap in the terminal — no UI, no server.
 
 This processes the pcap **identically to how the Kaggle CSV dataset is processed
-in training**: parse each packet into the same schema `netjepa/data/parser.py`
-produces, group with `netjepa/data/flow_builder.py` (bidirectional 5-tuple flows,
+in training**: parse each packet into the same schema `netjepa_prep/v1/parser.py`
+produces, group with `netjepa_prep/v1/flow_builder.py` (bidirectional 5-tuple flows,
 up to 64 packets, 30 s idle split), compute per-host stats across ALL flows, then
-the same `netjepa/data/features.py` extractor → 128-D embedding → cosine k-NN.
+the same `netjepa_prep/v1/features.py` extractor → 128-D embedding → cosine k-NN.
 
 Every field the CSV path uses is recovered from the pcap (a raw pcap is a superset
 of the Wireshark CSV): timing, ports, length, protocol bucket, TCP flags
@@ -47,7 +47,7 @@ def _ensure_checkpoint(ckpt: Path, knn: Path, repo: str) -> None:
 
 
 def _pcap_to_dataframe(path: Path):
-    """Parse a pcap into the exact column schema netjepa/data/parser.py emits, so
+    """Parse a pcap into the exact column schema netjepa_prep/v1/parser.py emits, so
     flow_builder + features treat it identically to a Kaggle CSV."""
     import pandas as pd
     from scapy.layers.inet import IP, TCP, UDP
@@ -125,10 +125,10 @@ def main() -> None:
 
     import numpy as np
     import torch
-    from netjepa.data.flow_builder import extract_flows
-    from netjepa.data.features import (compute_packet_sequence, compute_flow_context,
+    from netjepa_prep.v1.flow_builder import extract_flows
+    from netjepa_prep.v1.features import (compute_packet_sequence, compute_flow_context,
                                        compute_src_host_stats)
-    from netjepa.data.rtt import extract_rtt
+    from netjepa_prep.v1.rtt import extract_rtt
     from model.netjepa_classifier import NetJEPAClassifier, CATEGORY_LABELS
 
     labels = CATEGORY_LABELS

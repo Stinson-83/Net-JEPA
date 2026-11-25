@@ -20,13 +20,17 @@
   [experimentation log](docs/experiments.md).
 - **[Important]** Agentic-AI write-up: [**`docs/ax.md`**](docs/ax.md) — how we
   built this human-steered with Claude Code (Opus 4.8), including **what worked and what did not**.
-- **Source Code** - All Python source is under [**`src/`**](src/): `src/netjepa/` (core ML
-  package — data, model, loss, training phases, downstream, evaluation, scripts), `src/server/`
-  (FastAPI + WebSocket inference server), and `src/capture/` + `src/flows/` + `src/model/` (live
-  packet capture, flow grouping, classifier adapter). The web front-end is `webui/` (the "Signal
-  Atlas" React/WebGL app, with its own `webui/src/`). The package is installable with
-  `pip install -e .`; the training/eval scripts also self-bootstrap, so they run directly with
-  `python src/netjepa/scripts/<script>.py`. Install/run steps: [docs/install.md](docs/install.md).
+- **Source Code** - All Python source is under [**`src/`**](src/), in two packages with a
+  one-way dependency: `src/netjepa_prep/` (preprocessing — `v1/` the original CSV pipeline,
+  `v2/` the pcap pipeline; no torch) and `src/netjepa/` (the JEPA model — datasets, model, loss,
+  training phases, downstream, evaluation, scripts). `netjepa` reads what `netjepa_prep` writes;
+  `netjepa_prep` never imports `netjepa` (enforced by `tests/test_package_boundary.py`). Serving
+  is `src/server/` (FastAPI + WebSocket inference server) with `src/capture/` + `src/flows/` +
+  `src/model/` (live packet capture, flow grouping, classifier adapter). The web front-end is
+  `webui/` (the "Signal Atlas" React/WebGL app, with its own `webui/src/`). Install with
+  `pip install -e .[all]` (or `pip install -e .` for preprocessing only); the scripts also
+  self-bootstrap, so they run directly with `python src/netjepa/scripts/<script>.py` or
+  `python src/netjepa_prep/v1/<script>.py`. Install/run steps: [docs/install.md](docs/install.md).
   **Quickstart (clone + run):** `make demo` launches the live application — the Signal Atlas UI plus
   trained-model `.pcap` classification, with the weights **auto-downloaded from Hugging Face** and no
   dataset required (the embedding view runs off committed embeddings). `make reproduce` reproduces the

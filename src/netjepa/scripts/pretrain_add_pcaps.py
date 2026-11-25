@@ -68,9 +68,9 @@ def main() -> None:
 
     import pandas as pd
     from model.netjepa_classifier import pcap_to_flows
-    from netjepa.data.features import (compute_packet_sequence, compute_flow_context,
+    from netjepa_prep.v1.features import (compute_packet_sequence, compute_flow_context,
                                        compute_src_host_stats)
-    from netjepa.data.rtt import extract_rtt
+    from netjepa_prep.v1.rtt import extract_rtt
 
     pcaps = _gather_pcaps(args.pcaps)
     if not pcaps:

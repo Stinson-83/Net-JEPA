@@ -28,8 +28,8 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from netjepa.scripts.export_artifacts import (  # reuse the exact decoders
     _decode_packets, _decode_context, _jitter_ms, _flow_summary, _build_model, _load_cfg)
-from netjepa.data.preprocess import CATEGORY_LABELS
-from netjepa.data.dataset import FlowDataset
+from netjepa_prep.v1.preprocess import CATEGORY_LABELS
+from netjepa.datasets.v1 import FlowDataset
 from netjepa.training.phase3 import _collect_embeddings
 from netjepa.downstream.classifier import KNNClassifier
 from netjepa.utils.io import load_checkpoint

@@ -10,7 +10,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from netjepa.model.netjepa import NetJEPA
-from netjepa.data.dataset import FlowDataset
+from netjepa.datasets.v1 import FlowDataset
 from netjepa.evaluation.embedding import cosine_similarity_distributions, silhouette
 from netjepa.evaluation.classification import classification_report
 from netjepa.evaluation.fewshot import few_shot_eval

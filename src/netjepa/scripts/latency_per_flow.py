@@ -44,7 +44,7 @@ def main() -> None:
     import pandas as pd
     import torch
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # make src/ importable
-    from netjepa.data.features import compute_packet_sequence, compute_flow_context
+    from netjepa_prep.v1.features import compute_packet_sequence, compute_flow_context
     from model.netjepa_classifier import NetJEPAClassifier
 
     ckpt = args.checkpoint

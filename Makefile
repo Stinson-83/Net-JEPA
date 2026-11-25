@@ -17,6 +17,7 @@ PORT        ?= 8000
 
 SCRIPTS := src/netjepa/scripts
 RUN     := $(PY) -m netjepa.scripts
+PREP    := $(PY) -m netjepa_prep
 
 .DEFAULT_GOAL := help
 .PHONY: help install install-py install-web demo stop reproduce reproduce-local reproduce-full serve webui \
@@ -62,7 +63,7 @@ fetch: install-py ## BOTH weights (HF) + data (Kaggle + fold-ins -> build 8-clas
 	$(PY) $(SCRIPTS)/fetch_assets.py --with-foldins --foldin-apps $(FOLDIN_APPS)
 fetch-foldins: fetch-data ## Alias of fetch-data (the 8-class build always needs the fold-ins)
 build-csvs: install-py ## Rebuild the parquet tensors from the committed data/traffic_csvs/ (NO Kaggle)
-	$(RUN).build_traffic_dataset --from-csvs --csv_out data/traffic_csvs --parquet_out $(PROCESSED_DIR)
+	$(PREP).v1.build_traffic_dataset --from-csvs --csv_out data/traffic_csvs --parquet_out $(PROCESSED_DIR)
 
 ##@ Run the pipeline (terminal)
 evaluate: install-py ## Evaluate the checkpoint and print the KPI summary (vars: CKPT, CFG, DEVICE)
@@ -95,19 +96,20 @@ clean-assets: ## Also delete fetched weights + processed data (forces a clean re
 	rm -rf data/processed_traffic data/traffic_csvs checkpoints/traffic8/phase3/final.pt checkpoints/traffic8/phase3/knn.joblib
 
 ##@ Preprocessing v2 (raw pcaps -> per-flow tensors; v1 targets above are unchanged)
-V2_CFG ?= src/netjepa/configs/preprocessing_v2.yaml
+V2_CFG ?= src/netjepa_prep/configs/preprocessing_v2.yaml
 V2_RAW ?= data/raw
 V2_RUN ?=
-.PHONY: v2-install v2-test v2-run v2-discover v2-checks v2-train
-v2-install: install-py ## Extra deps for preprocessing v2 (scapy, cryptography, xgboost, pytest, ...)
-	$(PY) -m pip install -r requirements-v2.txt
-v2-test: ## Unit tests on synthetic pcaps + the v1 regression test
+.PHONY: test v2-install v2-test v2-run v2-discover v2-checks v2-train
+v2-install: 
+	$(PY) -m pip install -r requirements-prep.txt
+v2-test: test ## Alias of test
+test: ## All tests: preprocessing (synthetic pcaps, v1 regression), package boundary, model side
 	PYTHONPATH=src $(PY) -m pytest tests -q
 v2-run: ## Run v2 steps 1-7: make v2-run V2_RAW=/path/to/raw   (prints the run directory)
-	PYTHONPATH=src $(PY) -m netjepa.preprocessing_v2.cli run --config $(V2_CFG) --set paths.raw=$(V2_RAW)
+	PYTHONPATH=src $(PY) -m netjepa_prep.v2.cli run --config $(V2_CFG) --set paths.raw=$(V2_RAW)
 v2-discover: ## SNI/DNS discovery report for domains.yaml: make v2-discover V2_RUN=data/processed_v2/<id>
-	PYTHONPATH=src $(PY) -m netjepa.preprocessing_v2.cli discover --run-dir $(V2_RUN)
+	PYTHONPATH=src $(PY) -m netjepa_prep.v2.cli discover --run-dir $(V2_RUN)
 v2-checks: ## All Step 8 validation checks: make v2-checks V2_RUN=data/processed_v2/<id>
-	PYTHONPATH=src $(PY) -m netjepa.preprocessing_v2.cli check all --run-dir $(V2_RUN)
+	PYTHONPATH=src $(PY) -m netjepa_prep.v2.cli check all --run-dir $(V2_RUN)
 v2-train: ## Train the v1 architecture on v2 tensors: make v2-train V2_RUN=... DEVICE=cuda
 	PYTHONPATH=src $(PY) -m netjepa.scripts.train_v2 --run-dir $(V2_RUN) --device $(DEVICE)

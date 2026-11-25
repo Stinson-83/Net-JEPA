@@ -9,7 +9,7 @@ Phase 1  JEPA pretraining on the `pretrain` pool (labels ignored): VICReg on
 Phase 2b supervised contrastive fine-tuning on `finetune`, then alpha-centering.
 Phase 3  frozen encoder, cosine k-NN fitted on `finetune`; scored on `val` and `test`.
 
-The model code is v1's, reused through netjepa.data_v2.adapter (masking is still
+The model code is v1's, reused through netjepa.adapters.v2 (masking is still
 applied after fusion and the DBSCAN term is omitted because it never activated
 in v1 — both are model-side issues outside the preprocessing work). Hyper-
 parameters must be chosen on the val pool; test is only reported."""
@@ -27,8 +27,8 @@ import yaml
 from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from netjepa.data_v2.adapter import NetJEPAV2  # noqa: E402
-from netjepa.data_v2.dataset import (FlowDatasetV2, make_class_balanced_sampler,  # noqa: E402
+from netjepa.adapters.v2 import NetJEPAV2  # noqa: E402
+from netjepa.datasets.v2 import (FlowDatasetV2, make_class_balanced_sampler,  # noqa: E402
                                      make_pretrain_sampler)
 from netjepa.loss.supcon import supcon_loss  # noqa: E402
 from netjepa.loss.vicreg import vicreg_loss  # noqa: E402
@@ -175,7 +175,7 @@ def main() -> None:
     np.random.seed(args.seed)
     random.seed(args.seed)
     device = torch.device(args.device if args.device != 'cuda' or torch.cuda.is_available() else 'cpu')
-    from netjepa.preprocessing_v2.config import RunContext
+    from netjepa_prep.v2.config import RunContext
     shapes = json.loads(RunContext.open(args.run_dir).resolve('feature_schema.json').read_text())['shapes']
     model = NetJEPAV2(shapes, cfg['adapter']['burst_encoder'], cfg['adapter']['burst_dim'], **cfg['model']).to(device)
     ckpt = Path(args.ckpt_dir)

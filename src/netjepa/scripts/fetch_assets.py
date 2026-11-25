@@ -44,7 +44,7 @@ from pathlib import Path
 
 # repo root = .../Net-JEPA  (this file is at src/netjepa/scripts/fetch_assets.py)
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-SCRIPTS_DIR = Path(__file__).resolve().parent
+PREP_V1_DIR = PROJECT_ROOT / "src" / "netjepa_prep" / "v1"
 
 # Which fold-in apps live where. VLC apps come from Zenodo; xbox from Kaggle.
 # The 8-class model trains on the FULL VLC set (incl. spotify→audio, web→web_browsing).
@@ -88,7 +88,7 @@ def fetch_weights(repo: str, ckpt_dir: Path, labels_path: Path) -> None:
 # ── fold-ins (convert raw pcaps → VLC_*/CG_Xbox CSV folders next to the 5G data) ──
 def _convert(raw_pcaps: Path, raw_root: Path, max_packets: int) -> None:
     subprocess.check_call([
-        sys.executable, str(SCRIPTS_DIR / "convert_vlc_pcap.py"),
+        sys.executable, str(PREP_V1_DIR / "convert_vlc_pcap.py"),
         "--vlc_dir", str(raw_pcaps), "--out_dir", str(raw_root),
         "--max_packets", str(max_packets),
     ])
@@ -171,7 +171,7 @@ def fetch_data(kaggle_id: str, out_dir: Path, csv_out: Path, *, with_foldins: bo
 
     print("  running build_traffic_dataset.py (raw → 8-class CSVs + parquet splits) …")
     subprocess.check_call([
-        sys.executable, "-m", "netjepa.scripts.build_traffic_dataset",
+        sys.executable, "-m", "netjepa_prep.v1.build_traffic_dataset",
         "--raw_dir", str(raw_root), "--csv_out", str(csv_out), "--parquet_out", str(out_dir),
     ])
     print(f"    → {out_dir}")

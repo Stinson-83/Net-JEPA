@@ -291,7 +291,7 @@ def _infer_pcap_worker(loop: asyncio.AbstractEventLoop,
     # flows — so a live flow is featurised identically to a training flow. (The
     # terminal tool src/netjepa/scripts/infer_pcap.py uses the same path.)
     from model.netjepa_classifier import pcap_to_flows
-    from netjepa.data.features import compute_src_host_stats
+    from netjepa_prep.v1.features import compute_src_host_stats
     flows = pcap_to_flows(pcap_path)
     host_stats = compute_src_host_stats(flows)
 

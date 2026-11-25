@@ -44,7 +44,7 @@ Wireshark CSV (`No., Time, Source, Destination, Protocol, Length, Info`).
 
 **VLC / Valencia dataset.** [Zenodo · record 15121418](https://zenodo.org/records/15121418) —
 **CC-BY-4.0**. Raw `.pcapng` (58 files) converted to Wireshark CSV by a scapy-based converter
-(`src/netjepa/scripts/convert_vlc_pcap.py` — no Wireshark/tshark needed). We use the **full**
+(`src/netjepa_prep/v1/convert_vlc_pcap.py` — no Wireshark/tshark needed). We use the **full**
 VLC set incl. Spotify (→ audio_streaming) and Web (→ web_browsing), plus Netflix/Prime/YouTube
 (→ VOD), Roblox (→ metaverse), Teams (→ video_conferencing).
 
@@ -110,7 +110,7 @@ type by packets**, the headline read on "what is this capture". See [install.md]
 
 ```bash
 # full 8-class build from the staged raw dir (Kaggle 5G + VLC_* + CG_Xbox folders)
-python -m netjepa.scripts.build_traffic_dataset \
+python -m netjepa_prep.v1.build_traffic_dataset \
     --raw_dir <5G_dataset_root> \
     --csv_out data/traffic_csvs --parquet_out data/processed_traffic
 ```

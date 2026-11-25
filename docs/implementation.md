@@ -20,15 +20,21 @@ loss internals, training hyper-parameters, the serving stack, and the key design
 Net-JEPA/
 │
 ├── src/                       ← all Python source (installable: `pip install -e .`)
-│   ├── netjepa/               ← core ML package
-│   │   ├── data/              ← data pipeline (parser, flow_builder, rtt, features, augment)
+│   ├── netjepa_prep/          ← PREPROCESSING package (no torch; never imports netjepa)
+│   │   ├── v1/                ← CSV pipeline: parser, flow_builder, rtt, features, preprocess,
+│   │   │                        build_traffic_dataset, convert_vlc_pcap, preprocess_kaggle
+│   │   ├── v2/                ← pcap pipeline, steps 1-8 (docs/PREPROCESSING_V2.md)
+│   │   └── configs/           ← preprocessing_v2.yaml, domains.yaml
+│   ├── netjepa/               ← MODEL package: reads netjepa_prep's output
+│   │   ├── datasets/          ← torch datasets + augmentation (v1.py, v2.py)
+│   │   ├── adapters/          ← runs NetJEPA on v2 tensors (v2.py)
 │   │   ├── model/             ← neural network components
 │   │   ├── loss/              ← loss functions
 │   │   ├── training/          ← training phases
 │   │   ├── downstream/        ← classification heads
 │   │   ├── evaluation/        ← metrics & diagnostics
 │   │   ├── utils/             ← checkpoints, logging
-│   │   ├── configs/           ← YAML hyperparameters (default.yaml, traffic.yaml)
+│   │   ├── configs/           ← YAML hyperparameters (default.yaml, traffic.yaml, v2_model_adapter.yaml)
 │   │   └── scripts/           ← CLI entry points
 │   ├── capture/               ← live packet capture (pcap replay)
 │   ├── flows/                 ← flow grouping for live server
@@ -37,14 +43,15 @@ Net-JEPA/
 │
 ├── webui/                     ← "Signal Atlas" React/WebGL front-end (its own webui/src/)
 ├── data/traffic_csvs/         ← derived metadata-only feature CSVs (committed; see SOURCES.md)
-├── pyproject.toml, setup.py   ← packaging for the src/ layout
-├── requirements.txt           ← pinned runtime deps
+├── pyproject.toml, setup.py   ← packaging (extras: prep, train, serve, all)
+├── requirements.txt           ← all runtime deps (training + serving)
+├── requirements-prep.txt      ← preprocessing-only deps (no torch)
 └── docs/                      ← this documentation
 ```
 
 ---
 
-## Preprocessing pipeline — `src/netjepa/data/`
+## Preprocessing pipeline — `src/netjepa_prep/v1/`
 
 Data sources, licenses, and the type taxonomy are in [datasets.md](datasets.md). The code path
 that turns any source into model-ready tensors:
@@ -149,7 +156,7 @@ JEPA pretraining (`align_weight=1.0`, `vicreg_gamma=10` in `traffic.yaml`).
 
 ---
 
-## Augmentation / degradation — `src/netjepa/data/augment.py`
+## Augmentation / degradation — `src/netjepa/datasets/augment_v1.py`
 
 Applied to the **online branch input only** (flow_ctx is always clean, except RTT masking):
 
@@ -295,7 +302,7 @@ future cross-deployment to networks outside the trained sources.
 ```
 
 **Full-fidelity live features.** `packets_to_tensors()` does not reimplement the feature math —
-it reuses the **exact training extractor** (`netjepa/data/features.py` + `rtt.py`).
+it reuses the **exact training extractor** (`netjepa_prep/v1/features.py` + `rtt.py`).
 `capture/pcap_replay.py` parses TCP flags (SYN/ACK/FIN/RST) and TLS Client/Server-Hello markers
 out of each packet, so a live flow gets the same 9-D packet tokens **and** the same 15-D context
 (syn/fin/rst ratios, handshake RTT, per-capture host stats) it would in training — an uploaded

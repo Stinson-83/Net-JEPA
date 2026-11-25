@@ -35,21 +35,21 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from netjepa.model.netjepa import NetJEPA
-from netjepa.data.dataset import FlowDataset
-from netjepa.data.preprocess import CATEGORY_LABELS
+from netjepa.datasets.v1 import FlowDataset
+from netjepa_prep.v1.preprocess import CATEGORY_LABELS
 from netjepa.evaluation.embedding import cosine_similarity_distributions, silhouette
 from netjepa.evaluation.classification import classification_report
 from netjepa.training.phase3 import _collect_embeddings
 from netjepa.downstream.classifier import KNNClassifier
 from netjepa.utils.io import load_checkpoint
 
-# `protocol_id` → name, matching `PROTOCOL_MAP` in netjepa/data/parser.py
+# `protocol_id` → name, matching `PROTOCOL_MAP` in netjepa_prep/v1/parser.py
 # (anything not TCP/UDP/QUIC collapses to id 3 == 'OTHER').
 PROTOCOL_NAMES = ['TCP', 'UDP', 'QUIC', 'OTHER']
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# Undoing the per-column normalisation baked into netjepa/data/features.py.
+# Undoing the per-column normalisation baked into netjepa_prep/v1/features.py.
 # The parquet only stores normalised tensors, so reconstructing the
 # human-readable series the inspector shows (byte counts, milliseconds,
 # +1/-1 direction) means mirroring `compute_packet_sequence` /
@@ -351,7 +351,7 @@ def main() -> None:
         #   [{"condition": "clean",            "accuracy": 0.91},
         #    {"condition": "RTT ×0.5–1.5",     "accuracy": 0.88},
         #    {"condition": "packet loss (w=0.2)", "accuracy": 0.85}]
-        # `netjepa.data.augment.degrade_flow` already implements each of
+        # `netjepa.datasets.augment_v1.degrade_flow` already implements each of
         # these perturbations in isolation (set the others' `*_prob` to 0).
     }
     (out_dir / 'metrics.json').write_text(json.dumps(metrics, indent=2))

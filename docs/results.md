@@ -130,7 +130,7 @@ checkpoint (0.807, seed 42) is within 0.004 of the 3-seed mean, i.e. representat
 
 ```bash
 # 1. Rebuild the capture-level, leak-free dataset from raw captures
-python -m netjepa.scripts.build_traffic_dataset \
+python -m netjepa_prep.v1.build_traffic_dataset \
   --raw_dir <5G_Traffic_Datasets> --csv_out data/traffic_csvs --parquet_out data/processed_traffic
 # 2-4. Train phase1 -> phase2b -> phase3 (see the Makefile `train` target).
 #      traffic.yaml sets align_weight=1.0 and vicreg_gamma=10 so Phase-1 reproduces the headline.

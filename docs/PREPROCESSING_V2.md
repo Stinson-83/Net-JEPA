@@ -6,7 +6,7 @@ time. It lives next to v1 and does not change it.
 
 | | v1 | v2 |
 |---|---|---|
-| Code | `src/netjepa/data/`, `scripts/build_traffic_dataset.py` | `src/netjepa/preprocessing_v2/`, `src/netjepa/data_v2/` |
+| Code | `src/netjepa_prep/v1/` | `src/netjepa_prep/v2/` (+ `src/netjepa/datasets/v2.py`, `src/netjepa/adapters/v2.py`) |
 | Input | Wireshark packet CSVs (pcaps are first converted to that CSV form) | raw pcaps only, one extractor for every source |
 | Label | the capture's class, for every flow | per flow: app / Background / uncertain |
 | Context | first-64-packet statistics + whole-capture host statistics | observation-window statistics + past-only host statistics |
@@ -19,25 +19,25 @@ captures. **It has not been run on the real datasets yet** — see
 ## Running it
 
 ```bash
-pip install -r requirements.txt -r requirements-v2.txt
+pip install -r requirements.txt -r requirements-prep.txt
 make v2-test                                        # synthetic-pcap tests + v1 regression test
 
 # steps 1-7 -> data/processed_v2/<run_id>/
-python -m netjepa.preprocessing_v2.cli run --set paths.raw=/path/to/net_data
+python -m netjepa_prep.v2.cli run --set paths.raw=/path/to/net_data
 
 # build domains.yaml from the discovery report, then redo labelling and assembly
-python -m netjepa.preprocessing_v2.cli run --run-dir data/processed_v2/<run_id> --steps 5,7
+python -m netjepa_prep.v2.cli run --run-dir data/processed_v2/<run_id> --steps 5,7
 
-python -m netjepa.preprocessing_v2.cli check all --run-dir data/processed_v2/<run_id>
+python -m netjepa_prep.v2.cli check all --run-dir data/processed_v2/<run_id>
 python -m netjepa.scripts.train_v2 --run-dir data/processed_v2/<run_id> --device cuda
 
 # v1, unchanged (arguments are passed straight to build_traffic_dataset)
-python -m netjepa.preprocessing_v2.cli run --pipeline v1 --raw_dir ... --parquet_out ...
+python -m netjepa_prep.v2.cli run --pipeline v1 --raw_dir ... --parquet_out ...
 ```
 
 `paths.raw` must contain one folder per source (`sources.*.root` in the
 config). Every threshold below is a key of
-`src/netjepa/configs/preprocessing_v2.yaml`; override with a config file
+`src/netjepa_prep/configs/preprocessing_v2.yaml`; override with a config file
 (`--config`, deep-merged over the defaults) or `--set key=value`.
 
 A run directory holds `run_config.yaml` (the exact config), `run_meta.json`,
@@ -310,7 +310,7 @@ and cannot identify a capture.
   | `test_uncertain` | test captures: uncertain flows |
   | `finetune_10/25/50` | nested subsets of `finetune` by capture (`label_fractions`) |
 
-* **Samplers** (`data_v2/dataset.py`): pretraining balances (app vs other) ×
+* **Samplers** (`netjepa/datasets/v2.py`): pretraining balances (app vs other) ×
   length bucket (`length_buckets`); fine-tuning is class-balanced.
 * **Normalisers**: per-feature mean / std fitted on the `finetune` pool only
   (`scalers.json`); X standardises size and IAT only, on real slots.
@@ -322,7 +322,7 @@ FlowXpert split flows at random; splitting by capture is stricter.
 
 ### Model adapter
 
-`data_v2/adapter.py` wraps the unchanged v1 `NetJEPA`: packet input 15-d with
+`netjepa/adapters/v2.py` wraps the unchanged v1 `NetJEPA`: packet input 15-d with
 `X_mask` as padding mask; context = `concat(S, H, P, P_valid)` plus a burst
 embedding (`adapter.burst_encoder`: `none | mlp | transformer`).
 `scripts/train_v2.py` runs the three phases on v2 pools and reports val and
@@ -332,7 +332,7 @@ masking can be added later without touching the data code.
 
 ## Step 8 — validation checks
 
-`python -m netjepa.preprocessing_v2.cli check <name> --run-dir <run>`.
+`python -m netjepa_prep.v2.cli check <name> --run-dir <run>`.
 All but `v1_v2` use a tabular classifier on flattened features
 (`step8.classifier`: XGBoost if installed, else scikit-learn).
 
@@ -366,7 +366,7 @@ mDNS background; exact duplicate; label scope; dominance fallback; a
 hand-computed 3-packet flow; past-only host context; identifier invariance;
 capture-level splits, pools and scalers; every Step 8 check; the CLI with
 parallel workers; and that v1's tensors are unchanged
-(`tests/test_v1_regression.py`).
+(`tests/netjepa_prep/test_v1_regression.py`).
 
 Not verified:
 
@@ -376,7 +376,7 @@ Not verified:
   documented interfaces, never executed.
 * Performance on multi-gigabyte captures. Steps 3, 4 and 6 hold one capture's
   packet table in memory per worker.
-* `tests/preprocessing_v2/test_data_v2.py` needs PyTorch; the same assertions
+* `tests/netjepa/test_datasets_v2.py` needs PyTorch; the same assertions
   and a full `train_v2` run were executed once by hand on synthetic data.
 
 ## What is left to do

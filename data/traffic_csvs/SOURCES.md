@@ -1,7 +1,7 @@
 # Traffic CSVs — provenance and attribution
 
 The files in this directory are **derived, metadata-only feature tables** produced by
-`src/netjepa/scripts/build_traffic_dataset.py` from publicly available network-traffic
+`src/netjepa_prep/v1/build_traffic_dataset.py` from publicly available network-traffic
 captures. Each row is one flow described by **statistical metadata only** — per-packet
 sizes, inter-arrival times, and direction, plus aggregate counters (SYN/FIN/RST counts,
 host-fan-out stats, RTT). **No packet payloads, IP addresses, ports, or hostnames are
@@ -50,6 +50,6 @@ These CSVs can be regenerated end-to-end (they are not required to be committed)
 ```bash
 make fetch-data        # downloads sources + builds   (needs a Kaggle token)
 # or directly:
-python -m netjepa.scripts.build_traffic_dataset \
+python -m netjepa_prep.v1.build_traffic_dataset \
     --raw_dir <staged_raw_root> --csv_out data/traffic_csvs --parquet_out data/processed_traffic
 ```

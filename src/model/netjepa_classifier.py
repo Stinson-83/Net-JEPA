@@ -37,10 +37,10 @@ def _lazy_imports():
         from netjepa.utils.io import load_checkpoint
         # Reuse the EXACT training feature extractor + RTT logic so live
         # inference is full-fidelity (not a simplified reimplementation).
-        from netjepa.data.features import (
+        from netjepa_prep.v1.features import (
             compute_packet_sequence, compute_flow_context, compute_src_host_stats)
-        from netjepa.data.rtt import extract_rtt
-        from netjepa.data.augment import degrade_flow
+        from netjepa_prep.v1.rtt import extract_rtt
+        from netjepa.datasets.augment_v1 import degrade_flow
         _NetJEPA = NetJEPA
         _load_checkpoint = load_checkpoint
         _compute_packet_sequence = compute_packet_sequence
@@ -50,7 +50,7 @@ def _lazy_imports():
         _degrade_flow = degrade_flow
 
 
-# ── App / category label maps (must match netjepa/data/preprocess.py) ────────
+# ── App / category label maps (must match netjepa_prep/v1/preprocess.py) ────────
 
 APP_LABELS = [
     'geforce_now', 'kt_gamebox', 'afreecatv', 'naver_now', 'youtube_live',
@@ -81,7 +81,7 @@ _PROTO_ID = {'TCP': 0, 'TLS': 0, 'UDP': 1, 'QUIC': 2}
 
 def _records_to_dicts(packets: List[PacketRecord]) -> list[dict]:
     """PacketRecord → the packet-dict schema the training extractor expects
-    (the netjepa/data/parser.py output), so live inference can reuse features.py
+    (the netjepa_prep/v1/parser.py output), so live inference can reuse features.py
     verbatim instead of a simplified reimplementation."""
     out = []
     for p in packets:
@@ -98,7 +98,7 @@ def _records_to_dicts(packets: List[PacketRecord]) -> list[dict]:
 
 
 def _identify_client(dicts: list[dict]) -> str:
-    """Same rule as netjepa/data/flow_builder._identify_client."""
+    """Same rule as netjepa_prep/v1/flow_builder._identify_client."""
     for p in dicts:
         if p['is_syn'] and not p['is_syn_ack']:
             return p['src_ip']
@@ -132,14 +132,14 @@ def packets_to_tensors(packets: List[PacketRecord]
 def pcap_to_flows(pcap_path: str, *, min_packets: int = 5, max_packets: int = 64,
                   flow_timeout: float = 30.0) -> list:
     """Parse a pcap and build flows EXACTLY like training: each packet -> the
-    netjepa/data/parser.py column schema, then flow_builder.extract_flows
+    netjepa_prep/v1/parser.py column schema, then flow_builder.extract_flows
     (bidirectional 5-tuple, up to max_packets, idle split). Returns flow dicts.
     All CSV-path fields are recovered from the pcap (flags + TLS hellos included)."""
     import pandas as pd
     from scapy.layers.inet import IP, TCP, UDP
     from scapy.layers.inet6 import IPv6
     from scapy.utils import PcapReader
-    from netjepa.data.flow_builder import extract_flows
+    from netjepa_prep.v1.flow_builder import extract_flows
 
     rows = []
     with PcapReader(str(pcap_path)) as reader:

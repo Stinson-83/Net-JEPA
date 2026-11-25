@@ -11,7 +11,7 @@ def get_logger(name: str = 'netjepa', level: int = logging.INFO) -> logging.Logg
     """Return a process-wide configured logger.
 
     All loggers live under the ``netjepa`` namespace and share a single stdout
-    handler installed on first call. Pass ``name='netjepa.data'`` etc. for a
+    handler installed on first call. Pass ``name='netjepa.training'`` etc. for a
     module-scoped child; the level/handler are inherited from the root.
     """
     global _logging_configured

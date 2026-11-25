@@ -34,7 +34,7 @@ Conventions used below: **Problem** (motivation), **Change** (what was done),
 inspection), so the raw captures (Wireshark CSV exports for the Kaggle 5G dataset; pcap for
 the fold-in datasets) had to be turned into a consistent per-flow tensor representation.
 
-**Change.** A four-stage pipeline in `src/netjepa/data/`:
+**Change.** A four-stage pipeline in `src/netjepa_prep/v1/`:
 1. `parser.py` — vectorized parsing of the Wireshark schema into a per-packet table
    (timestamps to relative seconds, TCP flags, TLS Client/Server-Hello markers, a 4-class
    protocol id).
