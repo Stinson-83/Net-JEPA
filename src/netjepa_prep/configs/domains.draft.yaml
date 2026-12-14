@@ -1,0 +1,68 @@
+# DRAFT (Stage 0d) — NOT FINAL, NOT USED BY DEFAULT (step5.domains still points at domains.yaml).
+# Written by hand from data/processed_v2/s0b_vlc_27f2e0ca/reports/stage0_discovery_by_app.csv
+# (30 VLC captures present on 2026-12-15; see docs/stage0/0d_labels.md for per-rule flow counts
+# and the list of ambiguous names). Every pattern below was seen in that report; none is from memory.
+# Open questions are marked "AMBIGUOUS" and listed in the report.
+classes:
+  video_on_demand:
+    main:
+      - "*.nflxvideo.net"          # Netflix Open Connect (oca) video
+      - "*.pv-cdn.net"             # Prime Video DASH
+      - "*.aiv-cdn.net"            # Prime Video trailers / video rolls
+      - "*.googlevideo.com"        # YouTube video
+    helper:
+      - "*.nflxso.net"
+      - "*.netflix.com"
+      - "*.primevideo.com"
+      - "*.ytimg.com"
+      - "youtube-ui.l.google.com"
+  audio_streaming:
+    main:
+      - "audio-*.scdn.co"
+      - "audio-*.spotifycdn.com"
+      - "video-akpcw-cdn-spotify-com.akamaized.net"   # AMBIGUOUS: Spotify video canvas on a generic CDN name
+    helper:
+      - "i.scdn.co"
+      - "*.spotify.com"            # AMBIGUOUS: spclient.wg.spotify.com also appears in teams / youtube captures
+      - "*.spotifycdn.com"
+  metaverse:
+    main: []                       # AMBIGUOUS: Roblox game traffic carries no server name (UDP); needs a non-name rule
+    helper:
+      - "*.rbxcdn.com"
+      - "*.roblox.com"
+  video_conferencing:
+    main: []                       # AMBIGUOUS: Teams media carries no server name (99.8% of Teams bytes unnamed)
+    helper:
+      - "teams.microsoft.com"
+      - "*.teams.cdn.office.net"
+      - "teams.events.data.microsoft.com"
+  web_browsing:
+    main:
+      - "owin6g.eu"
+      - "*.owin6g.eu"
+      - "*.licdn.com"
+      - "*.linkedin.com"
+      - "*.bbci.co.uk"
+      - "*.bbc.co.uk"
+      - "*.bbc.com"
+      - "*.wikipedia.org"
+      - "*.wikimedia.org"
+      - "www.google.com"
+      - "www.amazon.com"           # AMBIGUOUS: m.media-amazon.com is shared with prime (left unmapped)
+    helper:
+      - "*.doubleclick.net"        # AMBIGUOUS: ads inside a page — web helper or background?
+      - "*.googlesyndication.com"
+      - "imasdk.googleapis.com"
+      - "encrypted-tbn0.gstatic.com"
+background:
+  - "*.mozilla.net"
+  - "*.mozilla.com"
+  - "*.mozilla.org"
+  - "*.lencr.org"
+  - "*.snapcraft.io"
+  - "*.data.microsoft.com"
+  - "*.xboxlive.com"
+  - "*.gamepass.com"
+  - "login.live.com"
+  - "*.gvt1.com"
+  - "optimizationguide-pa.googleapis.com"
