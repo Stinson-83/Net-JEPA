@@ -1,7 +1,7 @@
 # H²-JEPA plan: validation summary
 
 Validated 2026-12-14 by seven independent review agents against `docs/H2_JEPA_PLAN.md`.
-Full reports: `01_citations.md` … `07_red_team.md`; scripts and raw outputs in `scripts/`.
+Full reports: `01_citations.md` … `07_red_team.md`. The scripts and raw outputs they cite are in commit d7da8abd (`docs/h2_validation/scripts/`).
 
 ## Verdict: go with changes — but not in the plan's order
 
