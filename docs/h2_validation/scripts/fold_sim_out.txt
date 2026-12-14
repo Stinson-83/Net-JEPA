@@ -1,0 +1,144 @@
+
+=== k=5 stratify=cat reps=100 (500 folds) ===
+test captures per fold: mean 22.4 (min 17, max 28)
+unit (source, groups): %folds unit absent from TEST | %folds absent from TRAIN(after val) | mean train groups
+  KT_GameBox         5G  g=10 cat=cg     test-absent   7.2%  train-absent   0.0%  train-groups 7.54
+  Zepeto             5G  g=10 cat=meta   test-absent   5.0%  train-absent   0.0%  train-groups 7.31
+  GeForce_Now        5G  g= 9 cat=cg     test-absent   8.8%  train-absent   0.0%  train-groups 6.78
+  Battleground       5G  g= 9 cat=og     test-absent   8.4%  train-absent   0.0%  train-groups 6.69
+  Teamfight_Tactics  5G  g= 9 cat=og     test-absent   8.8%  train-absent   0.0%  train-groups 6.71
+  YouTube_Live       5G  g= 5 cat=live   test-absent  27.0%  train-absent   0.0%  train-groups 3.54
+  Naver_NOW          5G  g= 4 cat=live   test-absent  35.2%  train-absent   0.0%  train-groups 2.85
+  Zoom               5G  g= 3 cat=vc     test-absent  51.8%  train-absent   2.4%  train-groups 2.13
+  MS_Teams           5G  g= 2 cat=vc     test-absent  62.2%  train-absent   3.6%  train-groups 1.43
+  AfreecaTV          5G  g= 2 cat=live   test-absent  62.8%  train-absent   8.4%  train-groups 1.41
+  Netflix            5G  g= 1 cat=vod    test-absent  80.0%  train-absent  27.6%  train-groups 0.72
+  YouTube            5G  g= 1 cat=vod    test-absent  80.0%  train-absent  29.6%  train-groups 0.70
+  Roblox             5G  g= 1 cat=meta   test-absent  80.0%  train-absent  26.8%  train-groups 0.73
+  Google_Meet        5G  g= 1 cat=vc     test-absent  80.0%  train-absent  26.6%  train-groups 0.73
+  xbox               CG  g= 3 cat=cg     test-absent  50.2%  train-absent   1.6%  train-groups 2.27
+  web                VLC g= 6 cat=web    test-absent   0.0%  train-absent   0.0%  train-groups 3.80
+  spotify            VLC g= 6 cat=audio  test-absent   0.0%  train-absent   0.0%  train-groups 3.80
+  teams              VLC g= 6 cat=vc     test-absent  23.4%  train-absent   0.0%  train-groups 4.30
+  netflix            VLC g= 4 cat=vod    test-absent  38.8%  train-absent   0.0%  train-groups 2.88
+  prime              VLC g= 4 cat=vod    test-absent  37.2%  train-absent   0.0%  train-groups 2.89
+  roblox             VLC g= 3 cat=meta   test-absent  48.2%  train-absent   1.4%  train-groups 2.15
+  youtube            VLC g= 3 cat=vod    test-absent  49.0%  train-absent   1.2%  train-groups 2.20
+units absent from at least some test folds: 20 of 22
+categories: min test groups in any fold | %folds with a validation group
+  audio  min-test 1  val-available 100%
+  cg     min-test 1  val-available 100%
+  live   min-test 1  val-available 100%
+  meta   min-test 1  val-available 100%
+  og     min-test 1  val-available 100%
+  vc     min-test 1  val-available 100%
+  vod    min-test 1  val-available 100%
+  web    min-test 1  val-available 100%
+
+=== k=5 stratify=app reps=100 (500 folds) ===
+test captures per fold: mean 22.4 (min 19, max 28)
+unit (source, groups): %folds unit absent from TEST | %folds absent from TRAIN(after val) | mean train groups
+  KT_GameBox         5G  g=10 cat=cg     test-absent   0.0%  train-absent   0.0%  train-groups 7.54
+  Zepeto             5G  g=10 cat=meta   test-absent   0.0%  train-absent   0.0%  train-groups 7.28
+  GeForce_Now        5G  g= 9 cat=cg     test-absent   0.0%  train-absent   0.0%  train-groups 6.80
+  Battleground       5G  g= 9 cat=og     test-absent   0.0%  train-absent   0.0%  train-groups 6.69
+  Teamfight_Tactics  5G  g= 9 cat=og     test-absent   0.0%  train-absent   0.0%  train-groups 6.71
+  YouTube_Live       5G  g= 5 cat=live   test-absent   0.0%  train-absent   0.0%  train-groups 3.55
+  Naver_NOW          5G  g= 4 cat=live   test-absent  20.0%  train-absent   0.0%  train-groups 2.83
+  Zoom               5G  g= 3 cat=vc     test-absent  40.0%  train-absent   0.0%  train-groups 2.14
+  MS_Teams           5G  g= 2 cat=vc     test-absent  60.0%  train-absent   4.8%  train-groups 1.42
+  AfreecaTV          5G  g= 2 cat=live   test-absent  60.0%  train-absent   5.0%  train-groups 1.42
+  Netflix            5G  g= 1 cat=vod    test-absent  80.0%  train-absent  27.2%  train-groups 0.73
+  YouTube            5G  g= 1 cat=vod    test-absent  80.0%  train-absent  26.6%  train-groups 0.73
+  Roblox             5G  g= 1 cat=meta   test-absent  80.0%  train-absent  25.6%  train-groups 0.74
+  Google_Meet        5G  g= 1 cat=vc     test-absent  80.0%  train-absent  28.0%  train-groups 0.72
+  xbox               CG  g= 3 cat=cg     test-absent  40.0%  train-absent   0.0%  train-groups 2.26
+  web                VLC g= 6 cat=web    test-absent   0.0%  train-absent   0.0%  train-groups 3.80
+  spotify            VLC g= 6 cat=audio  test-absent   0.0%  train-absent   0.0%  train-groups 3.80
+  teams              VLC g= 6 cat=vc     test-absent   0.0%  train-absent   0.0%  train-groups 4.33
+  netflix            VLC g= 4 cat=vod    test-absent  20.0%  train-absent   0.0%  train-groups 2.89
+  prime              VLC g= 4 cat=vod    test-absent  20.0%  train-absent   0.0%  train-groups 2.89
+  roblox             VLC g= 3 cat=meta   test-absent  40.0%  train-absent   0.0%  train-groups 2.18
+  youtube            VLC g= 3 cat=vod    test-absent  40.0%  train-absent   0.0%  train-groups 2.16
+units absent from at least some test folds: 13 of 22
+categories: min test groups in any fold | %folds with a validation group
+  audio  min-test 1  val-available 100%
+  cg     min-test 2  val-available 100%
+  live   min-test 1  val-available 100%
+  meta   min-test 1  val-available 100%
+  og     min-test 2  val-available 100%
+  vc     min-test 1  val-available 100%
+  vod    min-test 0  val-available 100%
+  web    min-test 1  val-available 100%
+
+=== k=3 stratify=cat reps=100 (300 folds) ===
+test captures per fold: mean 37.3 (min 31, max 44)
+unit (source, groups): %folds unit absent from TEST | %folds absent from TRAIN(after val) | mean train groups
+  KT_GameBox         5G  g=10 cat=cg     test-absent   1.0%  train-absent   0.0%  train-groups 6.22
+  Zepeto             5G  g=10 cat=meta   test-absent   1.3%  train-absent   0.0%  train-groups 5.96
+  GeForce_Now        5G  g= 9 cat=cg     test-absent   2.0%  train-absent   0.0%  train-groups 5.56
+  Battleground       5G  g= 9 cat=og     test-absent   0.7%  train-absent   0.0%  train-groups 5.49
+  Teamfight_Tactics  5G  g= 9 cat=og     test-absent   1.7%  train-absent   0.0%  train-groups 5.51
+  YouTube_Live       5G  g= 5 cat=live   test-absent  10.0%  train-absent   0.0%  train-groups 2.89
+  Naver_NOW          5G  g= 4 cat=live   test-absent  14.7%  train-absent   1.7%  train-groups 2.29
+  Zoom               5G  g= 3 cat=vc     test-absent  30.3%  train-absent   6.3%  train-groups 1.73
+  MS_Teams           5G  g= 2 cat=vc     test-absent  42.3%  train-absent  15.0%  train-groups 1.15
+  AfreecaTV          5G  g= 2 cat=live   test-absent  42.3%  train-absent  14.7%  train-groups 1.16
+  Netflix            5G  g= 1 cat=vod    test-absent  66.7%  train-absent  39.0%  train-groups 0.61
+  YouTube            5G  g= 1 cat=vod    test-absent  66.7%  train-absent  41.0%  train-groups 0.59
+  Roblox             5G  g= 1 cat=meta   test-absent  66.7%  train-absent  40.7%  train-groups 0.59
+  Google_Meet        5G  g= 1 cat=vc     test-absent  66.7%  train-absent  40.3%  train-groups 0.60
+  xbox               CG  g= 3 cat=cg     test-absent  31.3%  train-absent   5.0%  train-groups 1.89
+  web                VLC g= 6 cat=web    test-absent   0.0%  train-absent   0.0%  train-groups 3.04
+  spotify            VLC g= 6 cat=audio  test-absent   0.0%  train-absent   0.0%  train-groups 3.02
+  teams              VLC g= 6 cat=vc     test-absent   5.7%  train-absent   0.0%  train-groups 3.52
+  netflix            VLC g= 4 cat=vod    test-absent  17.0%  train-absent   0.7%  train-groups 2.36
+  prime              VLC g= 4 cat=vod    test-absent  17.0%  train-absent   1.3%  train-groups 2.33
+  roblox             VLC g= 3 cat=meta   test-absent  27.7%  train-absent   4.0%  train-groups 1.78
+  youtube            VLC g= 3 cat=vod    test-absent  24.0%  train-absent   5.0%  train-groups 1.78
+units absent from at least some test folds: 20 of 22
+categories: min test groups in any fold | %folds with a validation group
+  audio  min-test 1  val-available 98%
+  cg     min-test 1  val-available 100%
+  live   min-test 1  val-available 100%
+  meta   min-test 1  val-available 100%
+  og     min-test 1  val-available 100%
+  vc     min-test 1  val-available 100%
+  vod    min-test 1  val-available 100%
+  web    min-test 1  val-available 96%
+
+=== k=3 stratify=app reps=100 (300 folds) ===
+test captures per fold: mean 37.3 (min 31, max 45)
+unit (source, groups): %folds unit absent from TEST | %folds absent from TRAIN(after val) | mean train groups
+  KT_GameBox         5G  g=10 cat=cg     test-absent   0.0%  train-absent   0.0%  train-groups 6.20
+  Zepeto             5G  g=10 cat=meta   test-absent   0.0%  train-absent   0.0%  train-groups 5.91
+  GeForce_Now        5G  g= 9 cat=cg     test-absent   0.0%  train-absent   0.0%  train-groups 5.64
+  Battleground       5G  g= 9 cat=og     test-absent   0.0%  train-absent   0.0%  train-groups 5.50
+  Teamfight_Tactics  5G  g= 9 cat=og     test-absent   0.0%  train-absent   0.0%  train-groups 5.50
+  YouTube_Live       5G  g= 5 cat=live   test-absent   0.0%  train-absent   0.0%  train-groups 2.89
+  Naver_NOW          5G  g= 4 cat=live   test-absent   0.0%  train-absent   0.0%  train-groups 2.29
+  Zoom               5G  g= 3 cat=vc     test-absent   0.0%  train-absent   0.0%  train-groups 1.76
+  MS_Teams           5G  g= 2 cat=vc     test-absent  33.3%  train-absent   8.0%  train-groups 1.16
+  AfreecaTV          5G  g= 2 cat=live   test-absent  33.3%  train-absent   9.7%  train-groups 1.15
+  Netflix            5G  g= 1 cat=vod    test-absent  66.7%  train-absent  39.3%  train-groups 0.61
+  YouTube            5G  g= 1 cat=vod    test-absent  66.7%  train-absent  43.3%  train-groups 0.57
+  Roblox             5G  g= 1 cat=meta   test-absent  66.7%  train-absent  39.3%  train-groups 0.61
+  Google_Meet        5G  g= 1 cat=vc     test-absent  66.7%  train-absent  41.3%  train-groups 0.59
+  xbox               CG  g= 3 cat=cg     test-absent   0.0%  train-absent   0.0%  train-groups 1.83
+  web                VLC g= 6 cat=web    test-absent   0.0%  train-absent   0.0%  train-groups 3.03
+  spotify            VLC g= 6 cat=audio  test-absent   0.0%  train-absent   0.0%  train-groups 3.03
+  teams              VLC g= 6 cat=vc     test-absent   0.0%  train-absent   0.0%  train-groups 3.49
+  netflix            VLC g= 4 cat=vod    test-absent   0.0%  train-absent   0.0%  train-groups 2.34
+  prime              VLC g= 4 cat=vod    test-absent   0.0%  train-absent   0.0%  train-groups 2.38
+  roblox             VLC g= 3 cat=meta   test-absent   0.0%  train-absent   0.0%  train-groups 1.82
+  youtube            VLC g= 3 cat=vod    test-absent   0.0%  train-absent   0.0%  train-groups 1.77
+units absent from at least some test folds: 6 of 22
+categories: min test groups in any fold | %folds with a validation group
+  audio  min-test 1  val-available 97%
+  cg     min-test 3  val-available 100%
+  live   min-test 2  val-available 100%
+  meta   min-test 2  val-available 100%
+  og     min-test 2  val-available 100%
+  vc     min-test 2  val-available 100%
+  vod    min-test 3  val-available 100%
+  web    min-test 1  val-available 97%

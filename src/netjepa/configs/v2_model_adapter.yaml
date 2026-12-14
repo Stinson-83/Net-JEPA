@@ -1,0 +1,41 @@
+# Model / training settings for netjepa.scripts.train_v2 (Net-JEPA on v2 tensors).
+# Values are those of the original Net-JEPA training configuration.
+model:
+  d_model: 128
+  ctx_dim: 64
+  n_heads: 4
+  n_te_layers: 4
+  n_pred_layers: 3
+  dim_ff: 256
+  dropout: 0.1
+  embed_dim: 128
+adapter:
+  burst_encoder: mlp            # none | mlp | transformer
+  burst_dim: 32
+training:
+  batch_size: 128
+  phase1_epochs: 150
+  phase2b_epochs: 120
+  lr_phase1: 0.001
+  lr_phase2b_encoder: 0.0003
+  lr_phase2b_head: 0.001
+  weight_decay: 0.0001
+  supcon_temperature: 0.05
+  center_alpha: 0.65            # tune on the VAL pool, never on test
+  knn_k: 5
+  num_workers: 2
+loss:
+  vicreg_alpha: 25.0
+  vicreg_beta: 25.0
+  vicreg_gamma: 10.0
+  align_weight: 1.0
+masking:
+  short_flow_threshold: 30
+  short_flow_ratio: 0.3
+  normal_flow_ratio: 0.5
+augmentation:
+  iat_scale_prob: 0.8
+  iat_scale_min: 0.5
+  iat_scale_max: 1.5
+  drop_prob: 0.5
+  drop_max_frac: 0.2
