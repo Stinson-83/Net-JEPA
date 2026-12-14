@@ -1,0 +1,98 @@
+{
+ "rule": "app units (source|app) with fewer than 3 groups; each group is held out once, training on every capture outside that group",
+ "seed": 0,
+ "units": {
+  "5G|AfreecaTV": [
+   {
+    "test": [
+     "5g:AfreecaTV_1"
+    ],
+    "test_group": "5g:AfreecaTV_1"
+   },
+   {
+    "test": [
+     "5g:AfreecaTV_2"
+    ],
+    "test_group": "5g:AfreecaTV_2"
+   }
+  ],
+  "5G|Battleground": [
+   {
+    "test": [
+     "5g:Battleground_1",
+     "5g:Battleground_2",
+     "5g:Battleground_3",
+     "5g:Battleground_4",
+     "5g:Battleground_5",
+     "5g:Battleground_6",
+     "5g:Battleground_7",
+     "5g:Battleground_8",
+     "5g:Battleground_9"
+    ],
+    "test_group": "5g:game:Battleground"
+   }
+  ],
+  "5G|Google_Meet": [
+   {
+    "test": [
+     "5g:Google_Meet_1"
+    ],
+    "test_group": "5g:Google_Meet_1"
+   }
+  ],
+  "5G|MS_Teams": [
+   {
+    "test": [
+     "5g:MS_Teams_1"
+    ],
+    "test_group": "5g:MS_Teams_1"
+   },
+   {
+    "test": [
+     "5g:MS_Teams_2"
+    ],
+    "test_group": "5g:MS_Teams_2"
+   }
+  ],
+  "5G|Netflix": [
+   {
+    "test": [
+     "5g:Netflix_1"
+    ],
+    "test_group": "5g:Netflix_1"
+   }
+  ],
+  "5G|Roblox": [
+   {
+    "test": [
+     "5g:Roblox_1"
+    ],
+    "test_group": "5g:Roblox_1"
+   }
+  ],
+  "5G|Teamfight_Tactics": [
+   {
+    "test": [
+     "5g:Teamfight_Tactics_1",
+     "5g:Teamfight_Tactics_2",
+     "5g:Teamfight_Tactics_3",
+     "5g:Teamfight_Tactics_4",
+     "5g:Teamfight_Tactics_5",
+     "5g:Teamfight_Tactics_6",
+     "5g:Teamfight_Tactics_7",
+     "5g:Teamfight_Tactics_8",
+     "5g:Teamfight_Tactics_9"
+    ],
+    "test_group": "5g:game:Teamfight_Tactics"
+   }
+  ],
+  "5G|YouTube": [
+   {
+    "test": [
+     "5g:YouTube_1"
+    ],
+    "test_group": "5g:YouTube_1"
+   }
+  ]
+ }
+}
