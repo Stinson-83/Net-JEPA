@@ -1,0 +1,44 @@
+# commit dd766cbe
+# command: .venv/bin/python scripts/stage0/ingest_stubs.py
+== loria_cloud_gaming_vr
+   access: public page (cloud-gaming-traces.lhs.loria.fr), pcaps in tar.gz (browsing 21 MB ... cloud_gaming 35 GB); BLOCKED here: the site TLS certificate has expired (curl exit 60), not bypassed
+   sample: none
+== purdue_vca_pam2026
+   access: public zip (2.6 GB) at cs.purdue.edu/homes/fahmy/datasets/VCAPurdue; one experiment read by HTTP range requests (scripts/stage0/remote_zip.py)
+   sample: data/raw/new_sources/purdue/zoom_5_64_60_5M_1_inbound_traffic_buffer_in.csv
+   format: packet CSV per direction (no link type recorded; sizes are Ethernet frame lengths: min 60)
+   max_size: 1490
+   share_gt_1514: 0.0
+   tcp_flags_available: False
+   handshake_rtt_ms_proxy (first client pkt -> first server pkt, TCP flows): {'n': 7, 'p10': 2.82, 'p50': 21.06, 'p90': 22.67}
+   clients: 1
+   client: single lab client
+   flows: 25
+   prior_flows_in_60s_per_flow: {'n': 25, 'p10': 1.4, 'p50': 11.0, 'p90': 20.6}
+   host_context: yes for the single lab client, but one VCA (+ injected background) per capture: context is trivially that app; IPs anonymised
+   protocols: {17: 56725, 6: 3246, 1: 10}
+   rtp_fields: True
+== polito_rtc
+   access: trace zip behind a Google Form (forms.gle link on smartdata.polito.it) -> NEEDS REGISTRATION
+   sample: none
+== utmobilenet21
+   access: tcbench cannot auto-download; the original archive is a manual download from the authors (link not confirmed) -> NOT FETCHED, needs a manual download
+   sample: none
+== mirage_2019_22
+   access: download instructions sent by e-mail after a request form (traffic.comics.unina.it) -> NEEDS REGISTRATION
+   sample: none
+== cesnet_quic22
+   access: public Zenodo 7409924 (CC BY 4.0, one 21 GB zip); first 8 MB of one day read by range request
+   sample: data/raw/new_sources/cesnet_quic22/flows-20221119.head.csv.gz
+   format: flow CSV (one QUIC flow per row; PPI = first 30 packets: [IAT ms, dir, size]); no pcap
+   rows_in_sample: 62392
+   max_ppi_size: 1472
+   share_gt_1500: 0.0
+   handshake_rtt_ms_proxy (PPI IAT of 1st server packet after 1st client packet): {'n': 28918, 'p10': 1.0, 'p50': 6.0, 'p90': 21.0}
+   distinct_src_ip: 7942
+   flows_per_src_ip: {'n': 7942, 'p10': 1.0, 'p50': 3.0, 'p90': 16.0}
+   host_context: partial: SRC_IP is present, so flows can be grouped per client, but only QUIC flows on a backbone link are recorded (no TCP/UDP neighbours) -> context is incomplete; pretraining / drift only, as planned
+   labels: APP (103 in sample), CATEGORY; derived from SNI
+== itc_net_mingledapp
+   access: public Mendeley (CC BY 4.0; Iraq part 46 RAR files, 6.4 GB) but file downloads return a Cloudflare bot challenge to scripted clients; also needs a RAR extractor (none installed) -> manual browser download needed
+   sample: none

@@ -1,0 +1,17 @@
+# commit dd766cbe
+# command: .venv/bin/python scripts/stage0/power.py
+network-level (VLC + CG): 63 captures, 53 groups, groups per class {'audio_streaming': 6, 'cloud_gaming': 3, 'metaverse': 6, 'video_conferencing': 6, 'video_on_demand': 26, 'web_browsing': 6} -> effective n 34.7
+   per-group diff SD 0.10  MDE(80% power)  a=.05: 0.048  Holm worst a=.0167: 0.055
+   per-group diff SD 0.15  MDE(80% power)  a=.05: 0.071  Holm worst a=.0167: 0.082
+   per-group diff SD 0.20  MDE(80% power)  a=.05: 0.095  Holm worst a=.0167: 0.110
+5G (VPN mode): 66 captures, 50 groups, groups per class {'cloud_gaming': 19, 'live_streaming': 10, 'metaverse': 11, 'online_gaming': 2, 'video_conferencing': 6, 'video_on_demand': 2} -> effective n 25.5
+   per-group diff SD 0.10  MDE(80% power)  a=.05: 0.055  Holm worst a=.0167: 0.064
+   per-group diff SD 0.15  MDE(80% power)  a=.05: 0.083  Holm worst a=.0167: 0.096
+   per-group diff SD 0.20  MDE(80% power)  a=.05: 0.111  Holm worst a=.0167: 0.128
+all pooled (not allowed for primary tables until 0a passes): 129 captures, 103 groups, groups per class {'audio_streaming': 6, 'cloud_gaming': 22, 'live_streaming': 10, 'metaverse': 17, 'online_gaming': 2, 'video_conferencing': 12, 'video_on_demand': 28, 'web_browsing': 6} -> effective n 55.3
+   per-group diff SD 0.10  MDE(80% power)  a=.05: 0.038  Holm worst a=.0167: 0.043
+   per-group diff SD 0.15  MDE(80% power)  a=.05: 0.056  Holm worst a=.0167: 0.065
+   per-group diff SD 0.20  MDE(80% power)  a=.05: 0.075  Holm worst a=.0167: 0.087
+Nadeau-Bengio, frozen k=3 r=1 (df=2): fold-diff SD 0.02 -> MDE ~ 0.098
+Nadeau-Bengio, frozen k=3 r=1 (df=2): fold-diff SD 0.03 -> MDE ~ 0.147
+Nadeau-Bengio, frozen k=3 r=1 (df=2): fold-diff SD 0.05 -> MDE ~ 0.245

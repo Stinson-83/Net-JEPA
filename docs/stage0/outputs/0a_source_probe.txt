@@ -1,0 +1,7 @@
+# commit dd766cbe
+# command: .venv/bin/python scripts/stage0/source_probe.py
+shared classes ['cloud_gaming', 'metaverse', 'video_conferencing', 'video_on_demand']; flows 15250; captures 63; {'5G': np.int64(10397), 'VLC': np.int64(4512), 'CG': np.int64(341)}; seeds (0, 1, 2)
+v1 as derived (reference)                  probe acc 0.990±0.016 bal 0.968±0.049 | no-timing feats acc 0.969±0.019 bal 0.955±0.017 | zero-gap rule (5G vs VLC) acc 0.976 bal 0.961 | L3>1500 share {'5G': 0.073, 'CG': 0.0239, 'VLC': 0.1334}
+fix: re-segmented at path MSS              probe acc 0.990±0.014 bal 0.972±0.039 | no-timing feats acc 0.980±0.009 bal 0.961±0.023 | zero-gap rule (5G vs VLC) acc 0.814 bal 0.844 | L3>1500 share {'5G': 0.0, 'CG': 0.0305, 'VLC': 0.1334}
+exploratory: re-segmented + sizes at L3    probe acc 0.992±0.009 bal 0.970±0.024 | no-timing feats acc 0.984±0.010 bal 0.951±0.027 | zero-gap rule (5G vs VLC) acc 0.814 bal 0.844 | L3>1500 share {'5G': 0.0, 'CG': 0.0, 'VLC': 0.0}
+exploratory: re-seg + L3 + no header-only  probe acc 0.986±0.019 bal 0.972±0.021 | no-timing feats acc 0.970±0.027 bal 0.946±0.029 | zero-gap rule (5G vs VLC) acc 0.673 bal 0.683 | L3>1500 share {'5G': 0.0, 'CG': 0.0, 'VLC': 0.0}

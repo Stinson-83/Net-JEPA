@@ -1,0 +1,17 @@
+# commit dd766cbe
+# command: .venv/bin/python scripts/stage0/probe_features.py
+s_min        bal-acc 0.880
+ss2          bal-acc 0.831
+s_max        bal-acc 0.808
+ss1          bal-acc 0.802
+s_q25        bal-acc 0.737
+ss3          bal-acc 0.733
+ss0          bal-acc 0.712
+lt_med       bal-acc 0.684
+s_q75        bal-acc 0.667
+ss8          bal-acc 0.661
+ss5          bal-acc 0.657
+ss4          bal-acc 0.644
+5G min size per flow: median 40 | rtt_valid 0.991 | protocol mix {0: 0.96, 3: 0.03, 1: 0.01, 2: 0.0}
+CG min size per flow: median 64 | rtt_valid 0.707 | protocol mix {0: 0.75, 1: 0.14, 2: 0.11}
+VLC min size per flow: median 60 | rtt_valid 0.958 | protocol mix {0: 0.92, 1: 0.05, 2: 0.03}
