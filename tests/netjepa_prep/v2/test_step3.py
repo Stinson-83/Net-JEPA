@@ -56,3 +56,28 @@ def test_keepalive(pipeline):
     pk = r.packets(r.cid('ka'), 'packets_clean')
     assert pk['is_keepalive'].tolist() == [False] * 5 + [True, False]
     assert not pk.loc[pk['is_keepalive'], 'is_pure_ack'].any()
+
+
+def _vpn_mode_flow():
+    """PCAPdroid VPN-mode capture: raw IP, SYN announces MSS 9960, a 9960-byte super-segment."""
+    t = syn.Tcp(wrap=lambda ip: ip, mss=9960).handshake()
+    t.send('c', b'\x10' * 100).ack('s')
+    t.send('s', b'\x20' * 9960)
+    return t.ack('c').pkts
+
+
+def test_vpn_mode_super_segments_are_resegmented_at_path_mss(pipeline):
+    r = pipeline({'vpn': _vpn_mode_flow()}, steps='1-3')
+    pk = r.packets(r.cid('vpn'), 'packets_clean')
+    parts = pk[pk['is_offload_split']].sort_values('sub_idx')
+    assert len(parts) == 7                                    # ceil(9960 / 1460)
+    assert parts['payload_len'].tolist() == [1460] * 6 + [9960 - 6 * 1460]
+    assert parts['ts'].nunique() == 1                         # pieces keep the original timestamp
+    assert pk['payload_len'].max() <= 1460
+
+
+def test_vpn_mode_cap_can_be_switched_off(pipeline):
+    r = pipeline({'vpn': _vpn_mode_flow()}, steps='1-3',
+                 overrides=['step3.max_mss_v4=null', 'step3.max_mss_v6=null'])
+    pk = r.packets(r.cid('vpn'), 'packets_clean')
+    assert not pk['is_offload_split'].any() and pk['payload_len'].max() == 9960

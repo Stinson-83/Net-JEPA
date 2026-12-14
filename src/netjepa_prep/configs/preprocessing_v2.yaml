@@ -88,6 +88,13 @@ step3:
   offload_mode: split             # split | cap | off
   default_mss_v4: 1460
   default_mss_v6: 1440
+  # Cap on the effective MSS whatever the SYN announced (null = no cap). PCAPdroid VPN mode
+  # announces MSS 9960 on its tun device, so its TCP super-segments (up to ~10 kB) are never
+  # split by the announced-MSS rule; capping at the Ethernet path MSS re-segments them into
+  # the packets the network would have carried (Stage 0a). No effect on captures whose SYN
+  # announces <= 1460.
+  max_mss_v4: 1460
+  max_mss_v6: 1440
   tcp_timestamp_overhead: 12      # bytes taken from the MSS when TCP timestamps are on
 
 # ── Step 4: flows ───────────────────────────────────────────────────────────

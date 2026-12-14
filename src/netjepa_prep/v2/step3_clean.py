@@ -75,6 +75,7 @@ def tcp_analysis(src, dst, flags, seq, plen, ipv, mss_opt, ts_val, cfg) -> tuple
     conn_mss: dict[tuple, int] = {}      # canonical pair -> smallest MSS announced in a SYN
     overhead = cfg['tcp_timestamp_overhead']
     d4, d6 = cfg['default_mss_v4'], cfg['default_mss_v6']
+    c4, c6 = cfg.get('max_mss_v4'), cfg.get('max_mss_v6')
     # plain Python ints: much faster than numpy scalars in a per-packet loop
     src, dst, flags, seq, plen = (np.asarray(x).tolist() for x in (src, dst, flags, seq, plen))
     ipv, mss_opt, ts_val = (np.asarray(x).tolist() for x in (ipv, mss_opt, ts_val))
@@ -94,6 +95,9 @@ def tcp_analysis(src, dst, flags, seq, plen, ipv, mss_opt, ts_val, cfg) -> tuple
         if syn and mss_opt[i] > 0:
             conn_mss[ck] = min(conn_mss.get(ck, 1 << 30), int(mss_opt[i]))
         m = conn_mss.get(ck) or (d4 if ipv[i] == 4 else d6)
+        cap = c4 if ipv[i] == 4 else c6
+        if cap:                                          # path MSS: a VPN-mode tunnel (PCAPdroid
+            m = min(m, cap)                              # MSS 9960) never sets the on-wire size
         mss[i] = m - overhead if ts_val[i] >= 0 and not syn else m
 
         seg = pl + (1 if syn else 0) + (1 if f & TCP_FIN else 0)
