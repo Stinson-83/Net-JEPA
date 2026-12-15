@@ -44,3 +44,29 @@ Outputs: `docs/stage0/round2/` and `docs/stage0/round2_before_quantum/`. Full VL
 | S0b2.11 | MDE, 5G, SD .10, Holm worst case (split captures only) | 6.3 pts (n_eff 26.2) | same | analytic |
 | S0b2.12 | Guards | 10 passed, 2 failed (masking code not written yet) | `PYTHONPATH=src python -m pytest tests/guards` | none |
 
+
+## Labels round 3 and Stage 1 (2026-12-15)
+
+Pipeline run `data/processed_v2/s1_vlc_c94b4861` (Steps 1–7 at `c94b4861`/`0221da85`, frozen folds v2
+sha `9f38a349…`). Stage 1 scripts at `b89b704d`. `$P` = `PYTHONPATH=src:scripts/stage0:scripts/stage1:docs/h2_validation/scripts .venv/bin/python`.
+Outputs: `docs/stage1/labels_r3/` and `docs/stage1/outputs/`. Primary set = units with ≥30 labelled
+training flows in every fold (conf ≥ medium, Background not a class); excluded: VLC|roblox, VLC|spotify.
+
+| Id | Quantity | Value | Command | Seeds / folds |
+|---|---|---|---|---|
+| S1L.1 | Port-443 name coverage, flows / bytes: own SNI | 0.586 / 0.310 (unchanged by A5) | `$P python scripts/stage0/sni_coverage.py RUN` | none |
+| S1L.2 | … SNI incl. same-connection, before → after | 0.586/0.310 → 0.728/0.421 | same | none |
+| S1L.3 | … any name, before → after | 0.652/0.681 → 0.799/0.850 | same | none |
+| S1L.4 | Step 5 flows: background / uncertain / app | 18438 / 4290 / 1963 | pipeline (`docs/stage1/labels_r3/pipeline.txt`) | seed 0 |
+| S1L.5 | Labelled training flows per unit, folds 0/1/2 | netflix 921/434/954, prime 169/135/37, roblox 0/29/29, spotify 13/7/15, teams 46/60/55, web 88/127/59, youtube 57/33/39 | `$P python scripts/stage1/label_counts.py RUN` | frozen folds 0,1,2 |
+| S1.1 | VLC network-level macro-F1 [95% CI], GBDT (S+H) | 0.783 [0.680, 0.872]; folds 0.710/0.752/0.870 | `$P python scripts/stage1/baselines.py RUN` | frozen folds 0,1,2; HGB random_state 0; bootstrap 2000, seed 0 |
+| S1.2 | … kNN (L1, k 5, first 32 size/dir/gap) | 0.755 [0.630, 0.895]; folds 0.693/0.880/0.560 | same | same |
+| S1.3 | Per-class F1 GBDT / kNN (VC, VoD, web) | 0.981/0.939/0.429; 0.931/0.910/0.424 | same | same |
+| S1.4 | GBDT − kNN (descriptive) | +0.028 [−0.079, +0.152] | same | same |
+| S1.5 | Fold SD of macro-F1 GBDT / kNN | 0.083 / 0.160 | same | same |
+| S1.6 | Per-group score SD GBDT / kNN; per-group diff SD (n 37) | 0.242 / 0.228; 0.181 | same | same |
+| S1.7 | Capture probe (chance .182) stats / raw; OS probe stats / raw | 0.464 / 0.381; 0.808 / 0.647 | same | same |
+| S1.8 | MDE with real diff SD 0.181 (n_eff 34.7 from S0b2.10), α .05 / Holm worst case | 8.7 / 10.0 pts | analytic from `scripts/stage0/power.py` formula | none |
+| S1.9 | CG table (supplementary, v1 format) macro-F1 GBDT / kNN | 0.905 [0.672, 0.937] / 0.734 [0.568, 0.800] | `$P python scripts/stage1/v1format.py RUN` | frozen folds; seed 0 |
+| S1.10 | 5G table (EXPLORATORY) macro-F1 GBDT / kNN | 0.944 [0.902, 0.967] / 0.883 [0.809, 0.925] | same | same |
+| S1.11 | Source probe VLC vs 5G, shared classes, stats / raw | 0.978 / 0.932 | same | SGKF(3), seeds 0,1,2 |
