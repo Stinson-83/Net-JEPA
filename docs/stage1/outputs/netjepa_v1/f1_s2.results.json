@@ -1,0 +1,40 @@
+{
+  "label_mode": "flow",
+  "seed": 1,
+  "model_seed": 2,
+  "classes": [
+    "audio_streaming",
+    "metaverse",
+    "video_conferencing",
+    "video_on_demand",
+    "web_browsing",
+    "Background"
+  ],
+  "n_train": 825,
+  "val": {
+    "n": 123,
+    "accuracy": 0.6910569105691057,
+    "macro_f1": 0.632390570946622,
+    "per_class_f1": {
+      "audio_streaming": 0.1667,
+      "metaverse": 1.0,
+      "video_conferencing": 0.0,
+      "video_on_demand": 0.5843,
+      "web_browsing": 0.7786,
+      "Background": 0.0
+    }
+  },
+  "test": {
+    "n": 1015,
+    "accuracy": 0.9802955665024631,
+    "macro_f1": 0.7300623385875857,
+    "per_class_f1": {
+      "audio_streaming": 0.8421,
+      "metaverse": 0.0,
+      "video_conferencing": 0.9722,
+      "video_on_demand": 0.9915,
+      "web_browsing": 0.8444,
+      "Background": 0.0
+    }
+  }
+}

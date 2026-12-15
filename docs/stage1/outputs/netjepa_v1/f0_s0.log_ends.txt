@@ -1,0 +1,2 @@
+[phase1 000] loss=49.4647 ema=0.9900
+[phase3] test: n=558 accuracy=0.8011 macro_f1=0.6473

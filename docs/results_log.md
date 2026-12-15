@@ -70,3 +70,9 @@ training flows in every fold (conf ≥ medium, Background not a class); excluded
 | S1.9 | CG table (supplementary, v1 format) macro-F1 GBDT / kNN | 0.905 [0.672, 0.937] / 0.734 [0.568, 0.800] | `$P python scripts/stage1/v1format.py RUN` | frozen folds; seed 0 |
 | S1.10 | 5G table (EXPLORATORY) macro-F1 GBDT / kNN | 0.944 [0.902, 0.967] / 0.883 [0.809, 0.925] | same | same |
 | S1.11 | Source probe VLC vs 5G, shared classes, stats / raw | 0.978 / 0.932 | same | SGKF(3), seeds 0,1,2 |
+| S1.12 | VLC macro-F1 [95% CI], Net-JEPA v1 via v2 adapter | 0.845 [0.784, 0.893]; folds 0.787/0.880/0.873; seed SD 0.006 | `PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage1/baselines.py RUN` at `b3509c6a`; training `scripts/stage1/run_netjepa_v1_gpu.sh` (A40) | frozen folds 0,1,2; model seeds 0,1,2; bootstrap 2000, seed 0 |
+| S1.13 | Per-class F1 v1 (VC, VoD, web) | 0.989 / 0.950 / 0.595 | same | same |
+| S1.14 | GBDT − v1; kNN − v1 (descriptive) | −0.062 [−0.129, +0.002]; −0.089 [−0.196, +0.014] | same | same |
+| S1.15 | Probes on v1 embedding: capture (chance .182) / OS | 0.402 / 0.493 | same | same |
+| S1.16 | Per-group SD v1; per-group diff SD GBDT−v1 / kNN−v1 | 0.175; 0.148 / 0.182 | same | same |
+| S1.17 | MDE with real diff SDs 0.148–0.182 (n_eff 34.7), α .05 / Holm worst case | 7.1–8.7 / 8.1–10.0 pts | analytic, `scripts/stage0/power.py` formula | none |
