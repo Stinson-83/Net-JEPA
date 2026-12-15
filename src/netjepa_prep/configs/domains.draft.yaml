@@ -55,6 +55,15 @@ classes:
       - "*.wikimedia.org"
       - "www.google.com"
       - "www.amazon.com"
+      # Round 4 (2026-12-16): the amazon captures are amazon.es. Main site, images, media only;
+      # ad / tracking names stay uncertain (below). In a Prime capture these names are another
+      # app's name, so step5.prior_mismatch keeps them uncertain there.
+      - "www.amazon.es"
+      - "completion.amazon.es"     # search box on the main site
+      - "images-eu.ssl-images-amazon.com"
+      - "images-na.ssl-images-amazon.com"
+      - "m.media-amazon.com"
+      - "c.media-amazon.com"
     helper:
       - "imasdk.googleapis.com"
       - "encrypted-tbn0.gstatic.com"
@@ -77,7 +86,9 @@ background:
   - "*.getpocket.com"
 # Names shared by several apps: the flow stays uncertain (pretraining only, never fine-tuning).
 uncertain:
-  - "m.media-amazon.com"           # Prime and amazon.com pages
+  - "*.amazon-adsystem.com"        # Amazon ads (round 4)
+  - "aax-*.amazon.es"              # Amazon ads (round 4)
+  - "aan.amazon.es"                # Amazon ad network (round 4)
   - "*.doubleclick.net"            # ads: web pages and YouTube
   - "*.googlesyndication.com"
   - "www.googleadservices.com"
