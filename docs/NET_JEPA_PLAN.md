@@ -1,4 +1,4 @@
-# H²-JEPA: A Hierarchical Host-Context JEPA for Shortcut-Free Encrypted App Classification — Literature Synthesis, Architecture Spec and Execution Plan
+# Net-JEPA: A Hierarchical Host-Context JEPA for Shortcut-Free Encrypted App Classification — Literature Synthesis, Architecture Spec and Execution Plan
 
 Status: **proposal, not built.** Branch `H2-JEPA`, based on `refactor/split-prep-train`
 (v2 preprocessing + `docs/ARCHITECTURE_PROPOSAL.md`). Citations and figures below are as
@@ -8,7 +8,7 @@ The best architecture for your project is a two-level ("hierarchical") JEPA. A p
 
 ## TL;DR
 
-- **Build H²-JEPA:** (1) a packet-level JEPA where the context encoder sees *only* visible packets, with length-aware multi-span targets; (2) one shared attention-pooling head that produces the flow embedding used everywhere; (3) a time-conditioned host-context JEPA that predicts a flow's EMA embedding from the host's previous 60 s of flows; (4) hierarchical SupCon with kNN/prototype read-out and kNN-distance open-set rejection; (5) label-free adaptation by continuing the JEPA losses. Use EMA targets plus SIGReg (LeJEPA) as the main collapse guard and VICReg as an ablation.
+- **Build Net-JEPA:** (1) a packet-level JEPA where the context encoder sees *only* visible packets, with length-aware multi-span targets; (2) one shared attention-pooling head that produces the flow embedding used everywhere; (3) a time-conditioned host-context JEPA that predicts a flow's EMA embedding from the host's previous 60 s of flows; (4) hierarchical SupCon with kNN/prototype read-out and kNN-distance open-set rejection; (5) label-free adaptation by continuing the JEPA losses. Use EMA targets plus SIGReg (LeJEPA) as the main collapse guard and VICReg as an ablation.
 - **The field's main risk is shortcuts, not model capacity.** The SIGCOMM 2025 "Sweet Danger of Sugar" paper, the IEEE S&P 2025 SoK, and Jerabek, Luxemburk et al.'s 2025 "When Simple Model Just Works" study (arXiv:2506.08655) all show that leakage and redundancy inflate deep models, and that a k-NN on packet sizes/times/directions "can be on par or even outperform more complex methods". Your v1 already showed this (0.997 → 0.753). Every claim must therefore be backed by capture-grouped CV, source/capture probes, deduplication, kNN/GBDT baselines and a real mixed-traffic test (ITC-Net-MingledApp).
 - **First paper: claims C1+C2** (host context helps only once the single-app-capture shortcut is removed, and a host-context JEPA is the right way to learn it). Add C3 in low-label/cross-source settings. Defer C4 (adaptation) and nDPI/early-decision extras. Run the PCAPdroid fidelity check on the 5G pcaps and fix bugs 1–4 before any new number is reported.
 
@@ -56,11 +56,11 @@ The best architecture for your project is a two-level ("hierarchical") JEPA. A p
 - **JEPA has barely been applied to traffic.**
   - Izquierdo and Zagidullina (HSLU) applied JEPA to JA4-derived fingerprints in arXiv:2607.08465, though the paper was withdrawn on 21 July 2026 because "the manuscript requires substantial revision following further validation". Those are handshake-derived tokens, which are identifier-like and break under ECH.
   - An, Yu, He, Li, Chen and Leung (IEEE TNSM 21(6), December 2024) use JEPA for IoT web-attack detection.
-  - Your own team's June 2026 NetJEPA presentation used intra-flow JEPA: it "is trained self-supervised to predict the latent of a clean flow from a degraded view (RTT shifts, jitter, packet loss) against an EMA target". Its stated limitation was that "host-behaviour features need multiple flows". H²-JEPA is the natural cross-flow extension of that work.
+  - Your own team's June 2026 NetJEPA presentation used intra-flow JEPA: it "is trained self-supervised to predict the latent of a clean flow from a degraded view (RTT shifts, jitter, packet loss) against an EMA target". Its stated limitation was that "host-behaviour features need multiple flows". Net-JEPA is the natural cross-flow extension of that work.
 
 ### 3. Host/context-aware classification: closest prior art
 
-| Work | What it uses as context | Learning | Uses identifiers? | Gap H²-JEPA fills |
+| Work | What it uses as context | Learning | Uses identifiers? | Gap Net-JEPA fills |
 |---|---|---|---|---|
 | TrafficScope (KDD 2025) | Contextual traffic around a flow; wavelet transform; cross-attention fusion of temporal and contextual encoders | Supervised | Session-based context | No SSL on context; no anti-shortcut protocol |
 | MAppGraph (ACSAC 2021) / FlowPrint (NDSS 2020) | Graph of destination (IP, port) services per traffic chunk | Supervised GCN / semi-supervised fingerprints | Yes (IP:port nodes) | Breaks under your constraints; MAppGraph could not even build graphs on CSTNET-TLS 1.3 per Bianchi et al. |
@@ -74,7 +74,7 @@ The best architecture for your project is a two-level ("hierarchical") JEPA. A p
 
 ### 4. Adaptation, open set, quantification
 
-- **Adaptation.** The classic options are TTT (a shared SSL head at train and test time), TTT-MAE, TENT (entropy minimisation), CoTTA and SHOT; the TTA survey literature frames TTT as the multi-task SSL-head approach. Traffic-specific evidence is still thin. Recent 2026 works (SEROA, OHCE online hash-centre evolution) show the interest, but none uses a host-level JEPA as the adaptation signal. Because your SSL objective *is* the pretraining objective, "continue H²-JEPA on target pcaps" is a principled TTT variant and is easy to compare against re-centering, DANN, MMD and TENT.
+- **Adaptation.** The classic options are TTT (a shared SSL head at train and test time), TTT-MAE, TENT (entropy minimisation), CoTTA and SHOT; the TTA survey literature frames TTT as the multi-task SSL-head approach. Traffic-specific evidence is still thin. Recent 2026 works (SEROA, OHCE online hash-centre evolution) show the interest, but none uses a host-level JEPA as the adaptation signal. Because your SSL objective *is* the pretraining objective, "continue Net-JEPA on target pcaps" is a principled TTT variant and is easy to compare against re-centering, DANN, MMD and TENT.
 - **Drift data.** CESNET-TLS-Year22 provides a year of TLS flows with 30-packet sequences. Abbasi's September 2026 study (arXiv:2609.31141), which used the 25M-flow S subset with 180 services, excluded weeks 1–10 because "the flow exporter was updated in week 10, which changed the packet-sequence distribution", and found only 1.8% of test flows had an exact 30-packet duplicate in their training window. This is a natural "fidelity shift" test, but its 30-packet, partial-feature format requires your availability masks.
 - **Open set.** Sun et al. (ICML 2022) showed that kNN distance on *L2-normalised* embeddings is a strong out-of-distribution (OOD) detector, that normalisation is key, and that it pairs well with supervised contrastive training. This matches your cosine-kNN read-out directly.
 - **Quantification (app share).** Classify-and-count is biased under prior shift. Adjusted Classify & Count (ACC/BBSE) corrects it using the confusion matrix, and EMQ/SLD re-estimates priors by EM. Both assume p(x|y) is stable, which fails under covariate shift. Report these alongside a pcap-level share error.
@@ -83,7 +83,7 @@ The best architecture for your project is a two-level ("hierarchical") JEPA. A p
 
 PCAPdroid's normal mode "simulates a VPN in order to capture the network traffic without root". It terminates traffic through zdtun, a "minimal TCP/IP stack for the non-root capture". Its developer states that root capture "will exclude any VPNService routing/limitation, so you will get exactly the packets as seen on the network interface". If the 5G Korean captures used VPN mode, packet sizes, segmentation and handshake timing are shaped by the phone-local stack. VLC desktop captures are wire-level. This is a candidate *source shortcut* that could explain part of why single-source classes score high.
 
-## Details: the H²-JEPA Architecture Specification
+## Details: the Net-JEPA Architecture Specification
 
 ### Block diagram (data flow)
 
@@ -133,7 +133,7 @@ pcap ─► v2 ingest (decap, clean, 5-tuple flows, labels for EVAL ONLY)
 ### Why each block is intuitively right
 
 - **Input-level masking (fixes bugs 1–3).** The prediction task is non-trivial only if the context encoder cannot see the targets. This is I-JEPA's core rule. Predicting packet *spans* rather than single packets forces the model to infer request/response rhythm (e.g., the video-conferencing near-symmetric cadence vs VoD's downlink bursts) instead of interpolating neighbours.
-- **One shared pooling head.** v1's biggest gain (+5 pts) came from aligning the JEPA loss with the pooled output that the classifier uses. H²-JEPA makes that structural: P is trained by L_flow *and* supplies the host-level targets *and* feeds the classifier. There is no untrained path, which closes the "fusion/context encoder trained but unused" mismatch.
+- **One shared pooling head.** v1's biggest gain (+5 pts) came from aligning the JEPA loss with the pooled output that the classifier uses. Net-JEPA makes that structural: P is trained by L_flow *and* supplies the host-level targets *and* feeds the classifier. There is no untrained path, which closes the "fusion/context encoder trained but unused" mismatch.
 - **Host-context JEPA instead of hand-crafted host stats.** Hand-crafted P stats encode capture position (P_valid) and DNS/background counts, which are shortcuts. A learned set encoder over *flow embeddings*, trained to predict what flow the host emits next, captures "what else this host is doing" in the same semantic space. This is the latent analogue of FlowPrint/MAppGraph co-occurrence, without identifiers.
 - **Time conditioning ("world model").** Conditioning the host predictor on τ makes the predictor a small latent dynamics model of host activity, which supports early decisions (N=8/16/32 packets) and streaming use.
 - **Anti-shortcut training.** Context is the most capture-identifying signal you have, as the SoK warns about session-specific features. Synthetic mixtures break the "all flows in a capture share one label" shortcut. The GRL head and the probes measure and reduce what is left.
@@ -219,7 +219,7 @@ For flow i with true length L_i (5–64):
 
 | # | Variant | Tests |
 |---|---|---|
-| A0 | Full H²-JEPA | — |
+| A0 | Full Net-JEPA | — |
 | A1 | Context encoder attends over all packets (v2 bug) | leakage cost |
 | A2 | Single random-token masking vs multi-span | masking design |
 | A3 | No L_flow (pooling not pretrained) | shared-pool claim |
@@ -255,7 +255,7 @@ For flow i with true length L_i (5–64):
 4. **Week 4–6:** synthetic-mixture generator and Phase 2 host-context JEPA, with probes and purity bins.
 5. **Week 6–8:** Phase 3 hierarchical SupCon, open-set thresholds and quantification. Run the ITC-Net-MingledApp external test.
 6. **Week 8–10:** full ablation grid, CIs and paper 1 write-up ("Context without shortcuts").
-7. **Later (paper 2):** C4 adaptation (continue H²-JEPA vs re-centering/DANN/MMD/TENT/SHOT) on CESNET-TLS-Year22 and cross-network splits, early decision, nDPI.
+7. **Later (paper 2):** C4 adaptation (continue Net-JEPA vs re-centering/DANN/MMD/TENT/SHOT) on CESNET-TLS-Year22 and cross-network splits, early decision, nDPI.
 
 **Novelty statement (what you can claim, against named prior art):**
 - (i) A *hierarchical* JEPA for metadata-only traffic, in which the host-level target is the same pooled flow embedding the classifier uses. netFound's SSL stays intra-flow; GraphIDS reconstructs embeddings, without an EMA target, over an IP graph; the BERT masked-flow IDS predicts in input space; Lens's HTP is pairwise discrimination.

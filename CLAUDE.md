@@ -1,7 +1,7 @@
 # Net-JEPA — working rules
 
-Project: metadata-only encrypted-traffic app classification with host context ("Net-JEPA";
-the plan calls it H²-JEPA). Plan: `docs/H2_JEPA_PLAN.md`. Validation: `docs/h2_validation/`
+Project: metadata-only encrypted-traffic app classification with host context ("Net-JEPA"; the
+model is called Net-JEPA everywhere, not by the plan's old name). Plan: `docs/NET_JEPA_PLAN.md`. Validation: `docs/h2_validation/`
 (`README.md` + reports 01–07, scripts in `scripts/`). **Where the validation and the plan
 disagree, the validation wins.** Work follows the validation's "Revised order of work", one
 stage at a time, stopping for review at the end of each stage.
@@ -44,3 +44,8 @@ stage at a time, stopping for review at the end of each stage.
   handshake gap; `S` has a retransmission share and, with `handshake_rtt: true`, a handshake RTT.
 - Step 6 `P_valid` encodes time since capture start; the adapter feeds it to the model.
 - The adapter feeds raw S / H / B / P into the online view (leak into pretraining).
+
+## Code boundaries
+
+- The validation scripts under `docs/h2_validation/scripts/` (and Stage scripts under `scripts/`)
+  are analysis tools: nothing in `src/` may import them.

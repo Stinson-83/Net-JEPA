@@ -1,4 +1,4 @@
-# 05 — Evaluation protocol and data feasibility review of H2_JEPA_PLAN.md
+# 05 — Evaluation protocol and data feasibility review of NET_JEPA_PLAN.md
 
 Reviewer role: methodologist. Date: 2026-12-14. Scope: plan sections "Evaluation protocol", "Ablation table", "Baselines", "Recommendations", "Caveats"; proposal §4.1 (F18, F26, F27, F28/F39), §4.5 (F19, F30, F36), §4.11; PREPROCESSING_V2.md; v1 results on `main`.
 

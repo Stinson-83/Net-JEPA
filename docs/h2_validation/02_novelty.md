@@ -1,7 +1,7 @@
-# H²-JEPA novelty validation: prior-art search for claims (i)–(iv)
+# Net-JEPA novelty validation: prior-art search for claims (i)–(iv)
 
 Date: 2026-12-14. Inputs:
-- `docs/H2_JEPA_PLAN.md`, read in full.
+- `docs/NET_JEPA_PLAN.md`, read in full.
 - `reports/Net JEPA novelty and related work.md` and `research_notes/.../novelty_checks.md`, `context_multiflow.md`, `ssl_traffic_models.md`, skimmed.
 
 Method:
@@ -195,7 +195,7 @@ Only the choice of SSL signal (the hierarchical host-level JEPA) is new. Present
 
 ## Recommended rewording of the novelty statement
 
-> To our knowledge, H²-JEPA is the first self-supervised model for **metadata-only** encrypted-traffic classification that couples (a) a packet-level JEPA with (b) a **causal, host-scoped** flow-level JEPA whose stop-gradient EMA target is the same shared pooled flow embedding consumed by the classifier. Prior multi-flow self-supervision either reconstructs flow embeddings or features over IP graphs or flow sequences (GraphIDS; BERT flow-sequence IDS; graph link prediction), predicts per-host aggregates in input space (NetFlowGen), or applies JEPA to NetFlow graphs for intrusion detection (NetFlow-JEPA) or to static fingerprints (JA4-JEPA). None targets per-flow application identification, restricts context to a host's past, or uses a shared flow embedding as the cross-level target.
+> To our knowledge, Net-JEPA is the first self-supervised model for **metadata-only** encrypted-traffic classification that couples (a) a packet-level JEPA with (b) a **causal, host-scoped** flow-level JEPA whose stop-gradient EMA target is the same shared pooled flow embedding consumed by the classifier. Prior multi-flow self-supervision either reconstructs flow embeddings or features over IP graphs or flow sequences (GraphIDS; BERT flow-sequence IDS; graph link prediction), predicts per-host aggregates in input space (NetFlowGen), or applies JEPA to NetFlow graphs for intrusion detection (NetFlow-JEPA) or to static fingerprints (JA4-JEPA). None targets per-flow application identification, restricts context to a host's past, or uses a shared flow embedding as the cross-level target.
 >
 > Our main contribution is a **shortcut-controlled protocol for host context**: SSL and fine-tuning on address-rewritten multi-capture mixtures (adapting the single-tab→multi-tab synthesis of website-fingerprinting work to app ID), context dropout and a capture/source-adversarial head, capture probes *on the context embedding*, and context-purity-binned evaluation on synthetic and real (ITC-Net-MingledApp) mixed traffic.
 >
@@ -209,7 +209,7 @@ Additional guidance:
   - "first EMA-target traffic SSL" (MMAE, Rosetta's BYOL);
   - "first TTT for traffic" (NetTTT);
   - "first synthetic mixtures" (multi-tab WF).
-- Rename the model if possible. "H-JEPA" is LeCun/Balestriero's term, and "H²-JEPA" will read as derivative.
+- Rename the model if possible. "H-JEPA" is LeCun/Balestriero's term, and "Net-JEPA" will read as derivative.
 
 ## Papers that must be cited and compared against (priority order)
 

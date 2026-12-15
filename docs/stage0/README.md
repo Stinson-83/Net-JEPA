@@ -74,11 +74,11 @@ bootstrap over test groups (10 000 resamples). Holm correction is applied across
 gets a TOST equivalence test with a ±5-pt margin; 5 pts is about the MDE, so a smaller margin would
 be underpowered.
 
-- **P1 — host context helps:** H²-JEPA (flow + host context) vs the same model with the context
+- **P1 — host context helps:** Net-JEPA (flow + host context) vs the same model with the context
   branch removed, both linear-probed.
-- **P2 — beats the honest baseline:** H²-JEPA (linear probe) vs GBDT on per-flow stats without host
+- **P2 — beats the honest baseline:** Net-JEPA (linear probe) vs GBDT on per-flow stats without host
   features (the validation's strongest honest baseline).
-- **P3 — pretraining helps:** H²-JEPA pretrain + fine-tune vs the same architecture trained
+- **P3 — pretraining helps:** Net-JEPA pretrain + fine-tune vs the same architecture trained
   supervised from scratch on the same labels.
 
 Everything else, including 5G tables, label-efficiency curves and transfer, is exploratory.

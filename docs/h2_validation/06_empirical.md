@@ -1,4 +1,4 @@
-# 06: Empirical sanity checks of H2-JEPA plan premises (2026-12-14)
+# 06: Empirical sanity checks of Net-JEPA plan premises (2026-12-14)
 
 **Data.** I used v1's derived per-flow CSVs: `main-wt/data/traffic_csvs/*.csv`, with 28,892 flows, 111 captures (`source_file`), 8 classes and 3 sources. The source is inferred from the path: `VLC_*` is VLC, `CG_Xbox` is CG, and everything else is 5G.
 
@@ -166,7 +166,7 @@ VC F1 is about 0.00–0.15 in every LOSO run.
 - **Caveat 1: the fixed split is unusually hard.** Under grouped CV the same GBDT reaches 0.801 ± 0.098 / 0.738 ± 0.082, about the level of v1's fixed-split figure. v1 has never been run under grouped CV.
 - **Caveat 2: fold-to-fold spread is large.** The std is about 0.10 accuracy, so a single split cannot rank models.
 - **Caveat 3: baselines beat v1 on some classes.** Baselines beat v1 on video conferencing (0.37–0.47 vs 0.195) and roughly match it on VoD.
-- **Recommendation:** v1 and H2-JEPA must be re-run on the same repeated grouped folds, with GBDT-on-flow-stats as the bar to beat. That GBDT is a stronger bar than kNN here. The plan's "kNN in every table" is necessary but not sufficient: add GBDT.
+- **Recommendation:** v1 and Net-JEPA must be re-run on the same repeated grouped folds, with GBDT-on-flow-stats as the bar to beat. That GBDT is a stronger bar than kNN here. The plan's "kNN in every table" is necessary but not sufficient: add GBDT.
 
 **(b) Is duplication inflating results?**
 - **Barely, under capture-grouped splits.**
@@ -190,7 +190,7 @@ VC F1 is about 0.00–0.15 in every LOSO run.
 - **Cross-source transfer is essentially absent.** Leave-one-source-out on shared classes falls to chance or below: 0.05–0.46 accuracy and 0.02–0.34 macro-F1, against 0.86 in-source. Video conferencing does not transfer at all.
 - **Consequences:**
   - Within-dataset "shared-class" results are mostly within-source results.
-  - Experiment E2 (leave-one-source-out) will almost certainly show near-chance numbers for any metadata-only model, including H2-JEPA, unless the pipeline differences are fixed.
+  - Experiment E2 (leave-one-source-out) will almost certainly show near-chance numbers for any metadata-only model, including Net-JEPA, unless the pipeline differences are fixed.
   - Pipeline differences to fix: 5G Wireshark-CSV export (no zero IATs, unknown link type / PCAPdroid) vs scapy-converted pcapng with doubled packets.
 - **Consequences for the paper:**
   - The confound must be stated up front as a limitation.

@@ -1,4 +1,4 @@
-# 04 — Code feasibility of H²-JEPA on the v2 codebase (branch H2-JEPA)
+# 04 — Code feasibility of Net-JEPA on the v2 codebase (branch H2-JEPA)
 
 Reviewed on 2026-12-14. The repo was not modified. Python here has no numpy, torch or sklearn, so all findings come from reading the code. Two throwaway scripts were run:
 - `scratchpad/h2_validation/mask_feasibility.py`: checks whether the plan's masking rule can be satisfied for each flow length.

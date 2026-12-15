@@ -1,6 +1,6 @@
-# H²-JEPA: does the model design hold up? (ML design review)
+# Net-JEPA: does the model design hold up? (ML design review)
 
-Scope: `docs/H2_JEPA_PLAN.md`, mostly "Details: the H²-JEPA Architecture Specification", checked against the v2 code (`model/*`, `adapters/v2.py`, `datasets/*`, `scripts/train_v2.py`, `netjepa_prep/v2/step6_features.py`, `step7_assemble.py`, `preprocessing_v2.yaml`).
+Scope: `docs/NET_JEPA_PLAN.md`, mostly "Details: the Net-JEPA Architecture Specification", checked against the v2 code (`model/*`, `adapters/v2.py`, `datasets/*`, `scripts/train_v2.py`, `netjepa_prep/v2/step6_features.py`, `step7_assemble.py`, `preprocessing_v2.yaml`).
 
 Data facts the review relies on:
 - **Flows:** X is the first ≤64 *sequence* packets (pure ACKs and keepalives skipped), so L_i = n_seq is between 5 and 64.

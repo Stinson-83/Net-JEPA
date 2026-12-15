@@ -1,6 +1,6 @@
-# 07 — Red-team review of the H²-JEPA plan (PC-reviewer / devil's-advocate view)
+# 07 — Red-team review of the Net-JEPA plan (PC-reviewer / devil's-advocate view)
 
-Reviewed: `docs/H2_JEPA_PLAN.md` (branch `H2-JEPA`, all 274 lines), `docs/ARCHITECTURE_PROPOSAL.md`
+Reviewed: `docs/NET_JEPA_PLAN.md` (branch `H2-JEPA`, all 274 lines), `docs/ARCHITECTURE_PROPOSAL.md`
 §0, §4.1 (F18/F26/F27/F28 tables), §4.11, §4.12, §7, §9; v1 `docs/results.md`, `docs/experiments.md`
 and `paper.tex` on `main`. Date of review: 2026-12-14. Citations in the plan are marked by the plan
 itself as "being validated"; this review does not re-verify them and treats them as unverified.
@@ -38,7 +38,7 @@ Severity reflects how likely each objection is to sink the paper on its own.
 
 ### O1 (fatal if unanswered). "Your context gain comes from synthetic mixtures whose composition you chose. There is no evidence it transfers to real hosts."
 - **What a reviewer will say.** "All context results come from overlaying single-app captures from different devices, OSes, countries and capture tools. The 'host' is physically impossible: Android background traffic, Windows background traffic and two CDN regions behind one rewritten IP. Purity is set by your mixing recipe. Nothing tells me the gain exists on a real phone or desktop."
-- **How the plan answers it.** Partly. E3 uses purity bins, E4 uses ITC-Net-MingledApp, and §Caveats admits that "on real mixed traffic, context purity is unknown". But ITC is unverified (proposal §4.11). The plan's 10-week schedule has **no own real mixed captures**: the proposal's R0 factorial collection (F40) disappeared from the H² timeline. ITC is Android-only, from different networks (Iran/Iraq scenarios), and possibly lacks metaverse and cloud gaming. So E4 mixes cross-dataset transfer with context, and a model that cannot transfer single-app flows across sources (E2) will fail E4 for reasons unrelated to context.
+- **How the plan answers it.** Partly. E3 uses purity bins, E4 uses ITC-Net-MingledApp, and §Caveats admits that "on real mixed traffic, context purity is unknown". But ITC is unverified (proposal §4.11). The plan's 10-week schedule has **no own real mixed captures**: the proposal's R0 factorial collection (F40) disappeared from the Net-JEPA timeline. ITC is Android-only, from different networks (Iran/Iraq scenarios), and possibly lacks metaverse and cloud gaming. So E4 mixes cross-dataset transfer with context, and a model that cannot transfer single-app flows across sources (E2) will fail E4 for reasons unrelated to context.
 - **What would defuse it.**
   1. A small real mixed set with per-socket ground truth that you collect yourself: PCAPdroid app attribution in pcapng, or AP capture plus PCAPdroid labels, on the 3 shared classes plus web. About 10–20 sessions of 15 min, two devices. This is the single most valuable data in the project.
   2. Verify ITC in week 0 (format, per-flow labels, category overlap). Report it as *transfer + context* with a no-context control on the same data, so the context delta is still measured.
@@ -49,7 +49,7 @@ Severity reflects how likely each objection is to sink the paper on its own.
 - **What a reviewer will say.** "v1 already uses capture-level host statistics. Your C1 delta is measured against what? And would a two-pass collective classifier (classify flows, then add a histogram of the host's past-window predictions as features to a GBDT, trained on mixtures) not give the same gain with no SSL?"
 - **How the plan answers it.** A5 (hand-crafted P stats) and A8 (supervised TrafficScope-style fusion) exist. None of the following does:
   - a **true no-context** baseline (P, per-capture stats and absolute time removed);
-  - a **supervised set encoder on mixtures**, which was the proposal's R4 C1 test (§0: "C1 does not depend on JEPA"; F35). The H² plan quietly drops it.
+  - a **supervised set encoder on mixtures**, which was the proposal's R4 C1 test (§0: "C1 does not depend on JEPA"; F35). The Net-JEPA plan quietly drops it.
   - a **collective-classification / stacking baseline**;
   - the proposal's A-H1 **masked-flow reconstruction** comparison (GraphIDS-style). It is in proposal §4.12 but missing from the plan's A0–A12.
 - **What would defuse it.** Make the comparison set for C1/C2 explicit. Rows: {no-context, P stats, collective GBDT (OOF first-pass probabilities → past-window histogram), supervised set encoder, host-JEPA-pretrained set encoder, masked-flow reconstruction}. Columns: {single-app-trained, mixture-trained} × {test: single-app, same-source mixture, cross-source mixture, real mixed} × purity bins. Same folds and the same flow encoder throughout.
@@ -57,7 +57,7 @@ Severity reflects how likely each objection is to sink the paper on its own.
 ### O3 (serious). "The context gain is a label-provenance artefact on the hard classes."
 - **What a reviewer will say.** "Your hard classes are browser VoD/VC captures whose flows are labelled by capture. A Netflix-in-browser capture genuinely contains web-browsing flows (UI, images, ads, telemetry). Your no-context model calls them web, and your context model 'fixes' this by inheriting the capture's label from the host. That is the shortcut C1 says it removes."
 - **Evidence it is likely.** Web has about 990 FPs and VoD about 1,350 misses (inferred from results.md P/R/support). VoD recall is 0.17 with precision 0.84.
-- **How the plan answers it.** It does not. The proposal's F24 `label_scope: main_only` / `app_all` scoring is not carried into the H² evaluation protocol.
+- **How the plan answers it.** It does not. The proposal's F24 `label_scope: main_only` / `app_all` scoring is not carried into the Net-JEPA evaluation protocol.
 - **What would defuse it.** Use Step 5 per-flow labels (SNI/DNS-named main flows vs helper/Background), and report C1 on **main flows only**, on all flows with a Background class, and on `app_all`, as in the proposal's A-C2. Publish the confusion matrix. If the context gain lives only in the helper flows, say so: it is a labelling result, not a context result.
 
 ### O4 (serious). "Synthetic mixtures leak source and OS through the context, so 'mixture-trained' does not mean 'shortcut-free'."
@@ -109,7 +109,7 @@ Severity reflects how likely each objection is to sink the paper on its own.
 ## 2. The core bet: is a two-level JEPA justified?
 
 ### What C1 needs vs what H² provides
-C1 is a claim about **data and evaluation**: context helps only once the label shortcut is removed. It can be answered with *any* reasonable context model. The proposal says so itself (§0: "C1 does not depend on JEPA", R4 before R7). The H² plan ties C1 to an untested two-level SSL stack. If the stack has a bug, collapses or under-trains, C1 looks negative for reasons unrelated to context. **That is a risk-ordering error, not just extra cost.**
+C1 is a claim about **data and evaluation**: context helps only once the label shortcut is removed. It can be answered with *any* reasonable context model. The proposal says so itself (§0: "C1 does not depend on JEPA", R4 before R7). The Net-JEPA plan ties C1 to an untested two-level SSL stack. If the stack has a bug, collapses or under-trains, C1 looks negative for reasons unrelated to context. **That is a risk-ordering error, not just extra cost.**
 
 ### Simpler designs that answer C1 as well or better
 
@@ -253,5 +253,5 @@ The question is good and the anti-shortcut instinct is right. The plan is ordere
 7. **Statistics.** Use 3-fold grouped × repeats plus LOGO per F36 (not 5 × 3). Compute the MDE in week 0. Pre-register the primary metric and comparison. Tune hyperparameters with nested selection.
 8. **Make C2 falsifiable** with the operational statement in §2, and write down the kill criteria in §4 before running anything.
 9. **Cut scope for paper 1.** Drop E5 open set, E7 quantification, hierarchical SupCon, Level-4 adaptation, the SIGReg-vs-VICReg study (fix EMA + VICReg) and τ "world-model" conditioning. Keep C3 only as the low-label row.
-10. **Reconcile the plan with the proposal.** Fold count (F36), R0 collection, A-H1 and label scope are all in the proposal but missing or contradicted in H2_JEPA_PLAN.md. Verify all 2026 citations before writing.
+10. **Reconcile the plan with the proposal.** Fold count (F36), R0 collection, A-H1 and label scope are all in the proposal but missing or contradicted in NET_JEPA_PLAN.md. Verify all 2026 citations before writing.
 11. **Lead with the finding, not the architecture** (Framing A). Title per proposal §0; "JEPA" only if C2 survives its kill criteria.
