@@ -23,6 +23,7 @@ if __name__ == '__main__':
     d = yaml.safe_load((ROOT / 'src/netjepa_prep/configs/domains.draft.yaml').read_text())
     rules = [(c, role, p) for c, v in d['classes'].items() for role in ('main', 'helper') for p in v[role] or []]
     rules += [('background', 'background', p) for p in d['background']]
+    rules += [('uncertain', 'uncertain', p) for p in d.get('uncertain') or []]
     pats = [r[2] for r in rules]
     g['rule'] = g.matched_name.map(lambda n: match(n.lower(), pats))
     info = {p: (c, role) for c, role, p in rules}
