@@ -7,13 +7,21 @@ Effective n = harmonic-mean-style count of test groups per class under macro ave
 validation). Nadeau-Bengio row: the frozen split has k=3, r=1, so J=3 and df=2.
 Usage: PYTHONPATH=src .venv/bin/python scripts/stage0/power.py
 """
+import sys
 from pathlib import Path
 from statistics import NormalDist
 
 import pandas as pd
 
 N = NormalDist()
-caps = pd.read_csv(Path(__file__).resolve().parents[2] / 'data' / 'folds' / 'captures.csv')
+ROOT = Path(__file__).resolve().parents[2]
+caps = pd.read_csv(ROOT / 'data' / 'folds' / 'captures.csv')
+sys.path.insert(0, str(ROOT / 'src'))
+from netjepa_prep.v2.folds import load_folds  # noqa: E402
+F = load_folds()
+if F.get('version', 1) >= 2:                 # only captures that enter primary macro-F1
+    caps = caps[caps.capture_key.isin(F['captures'])]
+print(f"folds version {F.get('version', 1)}: {len(caps)} captures in the 3-fold split")
 tables = {
     'network-level (VLC + CG)': caps[caps.source.isin(['VLC', 'CG'])],
     '5G (VPN mode)': caps[caps.source == '5G'],
