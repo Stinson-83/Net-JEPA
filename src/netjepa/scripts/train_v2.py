@@ -138,12 +138,16 @@ def phase3(model, args, cfg, device) -> dict:
     x_tr, y_tr = embed(model, sets['finetune'], tr, device)
     knn = KNeighborsClassifier(n_neighbors=tr['knn_k'], metric='cosine').fit(x_tr, y_tr)
     classes = sets['finetune'].classes
-    results = {'label_mode': args.label_mode, 'seed': args.seed, 'classes': classes, 'n_train': int(len(y_tr))}
+    results = {'label_mode': args.label_mode, 'seed': args.seed, 'model_seed': args.model_seed,
+               'classes': classes, 'n_train': int(len(y_tr))}
     for p in ('val', 'test'):
         x, y = embed(model, sets[p], tr, device)
         if not len(y):
             continue
         pred = knn.predict(x)
+        Path(args.ckpt_dir).mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(Path(args.ckpt_dir) / f'{p}_predictions.npz', flow_id=sets[p].data['flow_id'],
+                            y=y, pred=pred, emb=x, classes=np.asarray(classes))
         per_class = f1_score(y, pred, average=None, labels=list(range(len(classes))), zero_division=0)
         results[p] = {'n': int(len(y)), 'accuracy': float(accuracy_score(y, pred)),
                       'macro_f1': float(f1_score(y, pred, average='macro', zero_division=0)),
@@ -159,7 +163,8 @@ def phase3(model, args, cfg, device) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--run-dir', required=True, help='preprocessing v2 run directory')
-    ap.add_argument('--seed', type=int, default=0, help='split seed (Step 7)')
+    ap.add_argument('--seed', type=int, default=0, help='split seed (Step 7); the fold id with split_method=frozen')
+    ap.add_argument('--model-seed', type=int, default=None, help='torch / numpy seed (default: --seed)')
     ap.add_argument('--config', default=str(DEFAULT_CFG))
     ap.add_argument('--ckpt-dir', default='checkpoints/v2')
     ap.add_argument('--phase', default='all', choices=['all', '1', '2b', '3'])
@@ -168,12 +173,20 @@ def main() -> None:
     ap.add_argument('--epochs1', type=int, default=None, help='override phase-1 epochs')
     ap.add_argument('--epochs2', type=int, default=None, help='override phase-2b epochs')
     ap.add_argument('--no-pretrain', action='store_true', help='ablation: skip phase 1')
+    ap.add_argument('--num-workers', type=int, default=None, help='override training.num_workers')
+    ap.add_argument('--threads', type=int, default=None, help='torch CPU threads')
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
-    torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
-    random.seed(args.seed)
+    if args.num_workers is not None:
+        cfg['training']['num_workers'] = args.num_workers
+    if args.threads:
+        torch.set_num_threads(args.threads)
+    if args.model_seed is None:
+        args.model_seed = args.seed
+    torch.manual_seed(args.model_seed)
+    np.random.seed(args.model_seed)
+    random.seed(args.model_seed)
     device = torch.device(args.device if args.device != 'cuda' or torch.cuda.is_available() else 'cpu')
     from netjepa_prep.v2.config import RunContext
     shapes = json.loads(RunContext.open(args.run_dir).resolve('feature_schema.json').read_text())['shapes']
