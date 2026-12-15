@@ -19,10 +19,15 @@ Probes (StratifiedGroupKFold(3) by capture, seeds 0,1,2; GBDT HistGradientBoosti
   min-size probe  the single feature s_min (smallest packet of the flow)
   zero-gap rule   "any zero gap -> VLC", balanced accuracy
 
-PRE-DECLARED quantum selection rule (written before any run; classification accuracy is never
-used): candidates q in GRID, all >= the coarsest native resolution of any source (1 us, measured
-in Stage 0b). Choose the smallest q whose zero-gap rule balanced accuracy is <= 0.60. If none
-qualifies, choose the q with the lowest source-probe balanced accuracy.
+PRE-DECLARED quantum selection rule (classification accuracy is never used). Candidates q in GRID,
+all >= the coarsest native resolution of any source (1 us, measured in Stage 0b).
+  v1 (written before any run): the smallest q whose zero-gap rule balanced accuracy is <= 0.60;
+     if none qualifies, the q with the lowest source-probe balanced accuracy.
+  v2 (AMENDED after a dry run on 30 of 58 VLC files, before the full-data run): v1 counts a rule
+     that is informative in reverse (bal-acc 0.305 = 0.695 inverted) as passing, and left the
+     native 1 us out of the candidates. v2: the smallest q with |zero-gap bal-acc - 0.5| <= 0.10;
+     if none qualifies, the q with the lowest source-probe balanced accuracy. The decision uses v2;
+     both choices are printed.
 
 Usage: PYTHONPATH=src:scripts/stage0:docs/h2_validation/scripts .venv/bin/python scripts/stage0/probe_round2.py RUN_DIR
 """
@@ -42,7 +47,7 @@ from feats import flow_stats
 warnings.filterwarnings('ignore')
 SEEDS = (0, 1, 2)
 SHARED = ['metaverse', 'video_conferencing', 'video_on_demand']
-GRID = [None, 1e-5, 1e-4, 1e-3, 1e-2]          # None = native 1 us
+GRID = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2]          # 1e-6 = the native 1 us of every source
 VLC_CLASS = {'netflix': 'video_on_demand', 'prime': 'video_on_demand', 'youtube': 'video_on_demand',
              'teams': 'video_conferencing', 'roblox': 'metaverse'}
 DROP = ['protocol_id', 'rtt', 'rtt_valid', 'syn_count', 'fin_count', 'rst_count']
@@ -134,8 +139,11 @@ if __name__ == '__main__':
     res = {}
     for q in GRID:
         both = pd.concat([quantise(vlc2, q)[keep], quantise(g5.assign(abs_ts=None), q)[keep]], ignore_index=True)
-        res[q] = report(f'link layer fixed, quantum {q if q else "native 1us"}', both)
-    ok = [q for q in GRID if q is not None and res[q][1] <= 0.60]
-    chosen = min(ok) if ok else min((q for q in GRID if q is not None), key=lambda q: res[q][0])
-    print(f'chosen quantum (pre-declared rule): {chosen} s; '
-          f'{"zero-gap rule <= 0.60" if ok else "no q reached zero-gap <= 0.60: lowest source probe"}')
+        res[q] = report(f'link layer fixed, quantum {q:g} s', both)
+    lowest_probe = min(GRID, key=lambda q: res[q][0])
+    ok1 = [q for q in GRID if q > 1e-6 and res[q][1] <= 0.60]
+    ok2 = [q for q in GRID if abs(res[q][1] - 0.5) <= 0.10]
+    print(f'rule v1 choice: {min(ok1) if ok1 else lowest_probe:g} s'
+          f'{"" if ok1 else " (none passed; lowest source probe)"}')
+    print(f'rule v2 choice (used): {min(ok2) if ok2 else lowest_probe:g} s'
+          f'{"" if ok2 else " (none passed; lowest source probe)"}')
