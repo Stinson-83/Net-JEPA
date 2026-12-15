@@ -108,7 +108,7 @@ Severity reflects how likely each objection is to sink the paper on its own.
 
 ## 2. The core bet: is a two-level JEPA justified?
 
-### What C1 needs vs what H² provides
+### What C1 needs vs what Net-JEPA provides
 C1 is a claim about **data and evaluation**: context helps only once the label shortcut is removed. It can be answered with *any* reasonable context model. The proposal says so itself (§0: "C1 does not depend on JEPA", R4 before R7). The Net-JEPA plan ties C1 to an untested two-level SSL stack. If the stack has a bug, collapses or under-trains, C1 looks negative for reasons unrelated to context. **That is a risk-ordering error, not just extra cost.**
 
 ### Simpler designs that answer C1 as well or better
@@ -119,20 +119,20 @@ C1 is a claim about **data and evaluation**: context helps only once the label s
 | **(b) Collective GBDT.** First-pass OOF per-flow probabilities → past-60 s histogram of the host's predicted classes (+ counts, rates) → second-stage LightGBM; trained on mixtures | Yes, a strong and interpretable context baseline | no | 2–3 days | Likely captures most of the "which apps are on this host" gain |
 | **(c) Supervised set encoder.** DeepSets/2-layer Transformer over context flows' S+H tokens (F35) or frozen flow z; trained on mixtures with context dropout | Yes, the proposal's R4 | baseline for C2 | 1 week | The fair "learned context" control |
 | **(d) Packet-level SSL only, no context** | No (it is the no-context arm) | no | already planned | Needed as the C1 reference |
-| **(e) H² host-JEPA** | Yes, if it works | Yes | 3–5 weeks | Unknown, high variance |
+| **(e) Net-JEPA host-JEPA** | Yes, if it works | Yes | 3–5 weeks | Unknown, high variance |
 
 My prior: (b) and (c) will be within noise of (e) at full labels. The legitimate signal in synthetic mixtures is mostly "which apps are present" (inter-app co-occurrence is random by construction) plus within-app helper-flow co-occurrence. Both are easy for a supervised model.
 
-### Result pattern that would justify H²'s complexity
+### Result pattern that would justify Net-JEPA's complexity
 All of the following, on held-out-capture **same-source** mixtures and on real mixed data:
 1. Context beats no-context at purity ≤ 0.5, with capture-bootstrap CI excluding 0, and (a) shows real headroom.
 2. Host-JEPA-pretrained context ≥ (b) and (c) at full labels, and **clearly better at 1–2 labelled captures per class**. This is the only regime where an SSL argument is natural, because pretraining can also use unlabelled mixtures and ITC traffic.
-3. The capture/source probe on c is lower for H² than for (c) at equal accuracy. That is a "less shortcut per point of accuracy" argument, and it is genuinely novel if it holds.
+3. The capture/source probe on c is lower for Net-JEPA than for (c) at equal accuracy. That is a "less shortcut per point of accuracy" argument, and it is genuinely novel if it holds.
 4. The gain holds on main flows only (O3), not only on helper flows.
 5. The host-loss beats the window-mean predictor (O6).
 
 ### Result pattern that would make it unpublishable as a method paper
-- H² ≈ (b) or (c) within CI everywhere ("complex model, no win"). This is the most likely outcome.
+- Net-JEPA ≈ (b) or (c) within CI everywhere ("complex model, no win"). This is the most likely outcome.
 - The gain appears only in cross-source mixtures or only on helper flows (artefact).
 - The gain appears only at high purity, where single-app-trained context does even better (that is the shortcut).
 - Packet-level JEPA ≤ kNN-L1/GBDT, so the flow embedding underneath has no case either.
@@ -200,7 +200,7 @@ The plan spends weeks 1–4 on packet-level JEPA (bugs, Phase 1, MAE/contrastive
 | D7 | Duplicate-sequence rate across grouped splits (F4) | 0.5 day | Report; dedup if > ~10% |
 
 ### Explicit kill criteria
-- **C1 is killed as a positive claim** if, on held-out-capture **same-source** mixtures at purity ≤ 0.5, the best mixture-trained context model (collective GBDT, supervised set encoder or H²) improves shared-class macro-F1 over no-context by less than max(2 pts, MDE), or the capture-bootstrap 95% CI includes 0. It is also killed if the gain appears only in cross-source mixtures or only on helper/background flows, or if the context delta on the real mixed set is ≤ 0. **Action:** publish the negative/measurement result (framing A). The proposal (§0 "If C1 fails") already allows for this.
+- **C1 is killed as a positive claim** if, on held-out-capture **same-source** mixtures at purity ≤ 0.5, the best mixture-trained context model (collective GBDT, supervised set encoder or Net-JEPA) improves shared-class macro-F1 over no-context by less than max(2 pts, MDE), or the capture-bootstrap 95% CI includes 0. It is also killed if the gain appears only in cross-source mixtures or only on helper/background flows, or if the context delta on the real mixed set is ≤ 0. **Action:** publish the negative/measurement result (framing A). The proposal (§0 "If C1 fails") already allows for this.
 - **C2 is killed** if, at label budgets of 1, 2 and all captures per class, host-JEPA pretraining does not beat both the supervised set encoder and masked-flow reconstruction by ≥ MDE (Nadeau–Bengio p < 0.05). It is also killed if the host predictor does not beat the window-mean predictor on held-out captures, or if the capture probe on c is higher than for the supervised encoder. **Action:** report as a negative ablation; drop "JEPA" from the title, which the proposal already anticipates.
 - **Packet-JEPA (C3) leaves paper 1** if it is ≤ kNN-L1/GBDT within CI at full labels and not better at 1–2 captures per class.
 - **Hard stop on engineering:** if Phase 1 with the bug fixes is not stable (no collapse, beats random init on grouped CV) by end of week 4, freeze the flow encoder as "best of GBDT features / supervised Transformer" and continue C1 without SSL.
@@ -231,11 +231,11 @@ The plan spends weeks 1–4 on packet-level JEPA (bugs, Phase 1, MAE/contrastive
 
 | Option | P(finished to submission quality in ~10–12 wk) | P(accept at IMC/CoNEXT-class venue \| finished) | Rough EV | Downside if results are negative |
 |---|---|---|---|---|
-| Full H² plan (C1+C2, +C3, E1–E7) | ~0.2 | ~0.2 | ~0.04 | Hard to publish: "complex, no win" |
+| Full Net-JEPA plan (C1+C2, +C3, E1–E7) | ~0.2 | ~0.2 | ~0.04 | Hard to publish: "complex, no win" |
 | **Framing A, with host-JEPA as one arm** | ~0.6 | ~0.3 (IMC/PAM/TMA) | **~0.18** | Still publishable as a negative/measurement result |
 | Framing B | ~0.4 (needs ingest work) | ~0.15 | ~0.06 | Incremental |
 
-Recommendation: write paper 1 as **Framing A**. Keep H² host-JEPA as the "best learned context" arm and keep C2 as a secondary, pre-registered question. If C2 wins clearly in the low-label regime, upgrade the title. If not, nothing is lost. Packet-level JEPA, open set, quantification and adaptation (C4) go to paper 2.
+Recommendation: write paper 1 as **Framing A**. Keep Net-JEPA host-JEPA as the "best learned context" arm and keep C2 as a secondary, pre-registered question. If C2 wins clearly in the low-label regime, upgrade the title. If not, nothing is lost. Packet-level JEPA, open set, quantification and adaptation (C4) go to paper 2.
 
 ---
 
