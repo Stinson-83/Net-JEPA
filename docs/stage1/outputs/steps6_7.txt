@@ -1,0 +1,4 @@
+18:40:26 | INFO    | step6: features for 24192 flows ({"X": [64, 13], "B": [16, 4], "H": [26], "S": [19], "P": [5]})
+18:40:26 | INFO    | step7: seed 0 pools: {'pretrain': 4128, 'finetune': 1294, 'val': 111, 'test': 558, 'test_uncertain': 971}
+18:40:27 | INFO    | step7: seed 1 pools: {'pretrain': 4431, 'finetune': 825, 'val': 123, 'test': 1015, 'test_uncertain': 1128}
+18:40:27 | INFO    | step7: seed 2 pools: {'pretrain': 4536, 'finetune': 1188, 'val': 385, 'test': 390, 'test_uncertain': 2056}

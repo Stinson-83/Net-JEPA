@@ -1,0 +1,50 @@
+# commit aad217a7 (scripts as committed with this file); run data/processed_v2/s1_vlc_c94b4861; folds v2 sha 9f38a349, fold ids 0-2; GBDT/kNN deterministic (seed 0); Net-JEPA v1 not yet included (0/9 runs)
+# command: PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage1/baselines.py data/processed_v2/s1_vlc_c94b4861
+run s1_vlc_c94b4861; folds sha 9f38a3490e14; Net-JEPA v1 runs found: 0/9
+labelled training flows per unit and fold:
+               0    1    2
+VLC|netflix  921  434  954
+VLC|prime    169  135   37
+VLC|roblox     0   29   29
+VLC|spotify   13    7   15
+VLC|teams     46   60   55
+VLC|web       88  127   59
+VLC|youtube   57   33   39
+excluded by the floor (30): ['VLC|roblox', 'VLC|spotify']; primary classes ['video_conferencing', 'video_on_demand', 'web_browsing']; test flows in primary set 1901
+
+## Network-level table (VLC, v2 pipeline), primary set
+
+        macro_f1            ci95  fold0  fold1  fold2  fold_sd  seed_sd  group_sd  n_groups      source_probe  os_probe  capture_probe  capture_chance
+method                                                                                                                                                
+gbdt       0.783  [0.680, 0.872]  0.710  0.752   0.87    0.083      0.0     0.242        37  n/a (one source)     0.808          0.464           0.182
+knn        0.755  [0.630, 0.895]  0.693  0.880   0.56    0.160      0.0     0.228        37  n/a (one source)     0.647          0.381           0.182
+
+## Per-class F1 (primary classes), mean over seeds
+
+      video_conferencing  video_on_demand  web_browsing
+gbdt               0.981            0.939         0.429
+knn                0.931            0.910         0.424
+
+## Paired differences in macro-F1, bootstrap over test groups (descriptive; not the pre-registered tests)
+
+  gbdt - knn             +0.028  95% CI [-0.079, +0.152]
+
+## Per-group spread (for the power analysis; per-group score = accuracy of the group's flows)
+
+  gbdt         per-group score mean 0.880, SD 0.242 (n 37)
+  knn          per-group score mean 0.851, SD 0.228 (n 37)
+  per-group difference gbdt - knn: mean +0.028, SD 0.181
+
+## Excluded units (below the floor), exploratory: F1 of their classes
+
+  gbdt         audio_streaming F1 0.870  metaverse F1 0.304  | accuracy on their flows 0.435
+  knn          audio_streaming F1 0.545  metaverse F1 0.222  | accuracy on their flows 0.274
+
+## Probes
+
+      capture_probe capture_chance os_probe os_probe_classes      source_probe
+stats         0.464          0.182    0.808                4  n/a (one source)
+raw           0.381          0.182    0.647                4  n/a (one source)
+
+
+[exited with code 0]

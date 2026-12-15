@@ -1,0 +1,53 @@
+# commit aad217a7 (scripts as committed with this file); folds v2 sha 9f38a349, fold ids 0-2; seed 0; CG supplementary, 5G EXPLORATORY (separate tables, rule 5)
+# command: PYTHONPATH=src:scripts/stage0:scripts/stage1:docs/h2_validation/scripts .venv/bin/python scripts/stage1/v1format.py data/processed_v2/s1_vlc_c94b4861
+
+# Table cg: 57 captures, 2304 flows
+
+training flows per unit and fold:
+                 0    1    2
+CG|Xbox_Cloud  180  161  123
+VLC|netflix    921  434  954
+VLC|prime      169  135   37
+VLC|roblox       0   29   29
+VLC|spotify     13    7   15
+VLC|teams       46   60   55
+VLC|web         88  127   59
+VLC|youtube     57   33   39
+excluded by the floor: ['VLC|roblox', 'VLC|spotify']; classes ['cloud_gaming', 'video_conferencing', 'video_on_demand', 'web_browsing']
+        macro_f1            ci95  fold0  fold1  fold2  fold_sd  group_sd  n_groups  capture_probe  capture_chance
+method                                                                                                           
+gbdt       0.905  [0.672, 0.937]  0.870  0.711  0.861    0.089     0.189        40          0.480           0.222
+knn        0.734  [0.568, 0.800]  0.673  0.612  0.625    0.032     0.242        40          0.426           0.222
+
+per-class F1:
+      cloud_gaming  video_conferencing  video_on_demand  web_browsing
+gbdt         0.960               0.942            0.966         0.755
+knn          0.797               0.809            0.921         0.409
+gbdt - knn +0.171 [+0.080, +0.253]
+
+# Table 5g: 40 captures, 11639 flows
+
+training flows per unit and fold:
+                    0     1     2
+5G|GeForce_Now     36    26    26
+5G|KT_GameBox     166   199   162
+5G|Naver_NOW     1437  1095   806
+5G|YouTube_Live   141   217    98
+5G|Zepeto        6944  2727  1960
+5G|Zoom            10    27    22
+excluded by the floor: ['5G|GeForce_Now', '5G|Zoom']; classes ['cloud_gaming', 'live_streaming', 'metaverse']
+        macro_f1            ci95  fold0  fold1  fold2  fold_sd  group_sd  n_groups  capture_probe  capture_chance
+method                                                                                                           
+gbdt       0.944  [0.902, 0.967]  0.966  0.938  0.931    0.019     0.063        28          0.656           0.325
+knn        0.883  [0.809, 0.925]  0.925  0.859  0.867    0.036     0.149        28          0.592           0.325
+
+per-class F1:
+      cloud_gaming  live_streaming  metaverse
+gbdt         0.866           0.974      0.991
+knn          0.767           0.910      0.973
+gbdt - knn +0.061 [+0.037, +0.106]
+
+source probe VLC vs 5G, shared classes ['metaverse', 'video_conferencing', 'video_on_demand'], 37 VLC + 19 5G captures: {'stats': (0.978, 0.016), 'raw': (0.932, 0.008)}
+
+
+[exited with code 0]
