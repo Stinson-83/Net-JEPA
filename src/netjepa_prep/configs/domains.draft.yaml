@@ -3,6 +3,10 @@
 # (30 VLC captures present on 2026-12-15; see docs/stage0/0d_labels.md for per-rule flow counts
 # and the list of ambiguous names). Every pattern below was seen in that report; none is from memory.
 # Open questions are marked "AMBIGUOUS" and listed in the report.
+# Round 2 (2026-12-15): address ranges for unnamed media (address_ranges.draft.yaml, labels only),
+# an `uncertain` list for names several apps share, and step5.prior_mismatch=uncertain (another
+# app's name inside a single-app capture is not trusted). Uncertain flows are excluded from fine-tuning.
+address_ranges: address_ranges.draft.yaml
 classes:
   video_on_demand:
     main:
@@ -26,12 +30,14 @@ classes:
       - "*.spotify.com"            # AMBIGUOUS: spclient.wg.spotify.com also appears in teams / youtube captures
       - "*.spotifycdn.com"
   metaverse:
-    main: []                       # AMBIGUOUS: Roblox game traffic carries no server name (UDP); needs a non-name rule
+    main: []
+    main_ranges: [metaverse_roblox_as22697]   # Roblox game servers (unnamed UDP): AS22697 prefixes
     helper:
       - "*.rbxcdn.com"
       - "*.roblox.com"
   video_conferencing:
-    main: []                       # AMBIGUOUS: Teams media carries no server name (99.8% of Teams bytes unnamed)
+    main: []
+    main_ranges: [video_conferencing_teams_media]   # Teams media relays (unnamed UDP 3478-3481)
     helper:
       - "teams.microsoft.com"
       - "*.teams.cdn.office.net"
@@ -48,10 +54,8 @@ classes:
       - "*.wikipedia.org"
       - "*.wikimedia.org"
       - "www.google.com"
-      - "www.amazon.com"           # AMBIGUOUS: m.media-amazon.com is shared with prime (left unmapped)
+      - "www.amazon.com"
     helper:
-      - "*.doubleclick.net"        # AMBIGUOUS: ads inside a page — web helper or background?
-      - "*.googlesyndication.com"
       - "imasdk.googleapis.com"
       - "encrypted-tbn0.gstatic.com"
 background:
@@ -66,3 +70,18 @@ background:
   - "login.live.com"
   - "*.gvt1.com"
   - "optimizationguide-pa.googleapis.com"
+  - "safebrowsing.googleapis.com"
+  - "connectivity-check.ubuntu.com"
+  - "*.dsp.mp.microsoft.com"       # Windows delivery optimisation
+  - "ecs.office.com"
+  - "*.getpocket.com"
+# Names shared by several apps: the flow stays uncertain (pretraining only, never fine-tuning).
+uncertain:
+  - "m.media-amazon.com"           # Prime and amazon.com pages
+  - "*.doubleclick.net"            # ads: web pages and YouTube
+  - "*.googlesyndication.com"
+  - "www.googleadservices.com"
+  - "*.doubleverify.com"
+  - "*.elb.amazonaws.com"          # generic AWS load balancers, seen in 6 apps
+  - "*.cloudfront.net"             # generic CDN
+  - "*.akamaized.net"              # generic CDN (except the Spotify name listed above, longer pattern wins)

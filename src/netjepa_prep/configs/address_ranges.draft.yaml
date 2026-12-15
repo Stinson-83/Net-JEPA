@@ -1,0 +1,9 @@
+# DRAFT (Stage 0b round 2) — server address ranges used ONLY to create labels (rule 1: never features).
+# Fetched 2026-12-15. The VLC captures date from 2024: ranges may have changed since (see the
+# ambiguity list in docs/stage0/0b_round2.md).
+video_conferencing_teams_media:
+  source: "https://endpoints.office.com/endpoints/worldwide (Microsoft 365 endpoints web service), id 11, serviceArea Skype, category Optimize, UDP 3478,3479,3480,3481; version 2026113000"
+  nets: ["52.112.0.0/14", "52.122.0.0/15", "2603:1063::/38"]
+metaverse_roblox_as22697:
+  source: "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS22697 (RIPEstat announced prefixes, 2026-12-01T00:00:00 .. 2026-12-15T00:00:00), collapsed"
+  nets: ["103.140.28.0/23", "128.116.0.0/17", "141.193.3.0/24", "205.201.62.0/24", "2620:2b:e000::/48", "2620:135:6000::/40"]

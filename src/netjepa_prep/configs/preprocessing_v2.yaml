@@ -29,6 +29,9 @@ sources:
       spotify: audio_streaming
       web: web_browsing
     mixed_apps: false
+    # captures that carry several apps' traffic at once: labelled per flow by their own SNI only,
+    # tagged eval_tag=real_mixed (Stage 0b round 2)
+    mixed_captures: [youtube_windows_25m_02]
     device: unknown
     capture_point: unknown
     tunnelled: unknown
@@ -120,7 +123,9 @@ step5:
   sni_join_slack_s: 1.0
   dns_ttl_cap_s: 600
   dns_require_same_client: true
-  dominance: {enabled: true, byte_share: 0.90, duration_share: 0.50}
+  # off: it decides by flow time spans relative to the host's other traffic (not allowed for labels)
+  dominance: {enabled: false, byte_share: 0.90, duration_share: 0.50}
+  prior_mismatch: uncertain       # another app's name in a single-app capture -> uncertain | keep (app, low)
   asn_db: data/GeoLite2-ASN.mmdb  # optional; skipped when the file is missing
   asn_confirm: {}                 # class -> [substrings of AS organisation names]
   discovery_top_n: 50

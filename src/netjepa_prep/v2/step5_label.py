@@ -4,9 +4,16 @@ First rule that fires wins:
   1. background by rule   infrastructure ports, broadcast/multicast/link-local, ICMP/IGMP
   2. SNI match            TLS / QUIC ClientHello server name vs domains.yaml
   3. DNS match            flow to an IP a DNS answer named shortly before, vs domains.yaml
+                          (not in real-mixed captures: there only a flow's own SNI counts)
+     - a name on the ``uncertain`` list (shared by several apps) -> uncertain
+     - a name of another app in a single-app capture (prior mismatch) -> uncertain
   4. ASN support          only adjusts confidence of a name match, never decides alone
-  5. dominance fallback   single-app captures: the unnamed flows that carry most bytes
-  6. uncertain            everything else (self-supervised pretraining only)
+  5. address range        unnamed (or unmatched) flows whose SERVER IP is in a class's published
+                          range (``main_ranges`` / ``helper_ranges`` in domains.yaml); not in
+                          real-mixed captures
+  6. dominance fallback   single-app captures: the unnamed flows that carry most bytes. OFF by
+                          default: it uses flow time spans relative to the rest of the host's traffic
+  7. uncertain            everything else (self-supervised pretraining only)
 
 SNI, DNS names, IPs, ports and ASNs are used here to create labels and are
 never passed to Step 6.
@@ -41,20 +48,45 @@ class DomainMatcher:
 
     def __init__(self, path: str | Path | None):
         self.rules: list[tuple[str, str, str]] = []          # (pattern, label, role)
+        self.nets: list[tuple] = []                          # (network, label, role, range key)
         doc = {}
         if path and Path(path).is_file():
             doc = yaml.safe_load(Path(path).read_text()) or {}
+        ranges = {}
+        if doc.get('address_ranges'):
+            rp = Path(path).parent / doc['address_ranges']
+            ranges = yaml.safe_load(rp.read_text()) or {}
         for cls, groups in (doc.get('classes') or {}).items():
             for role in ('main', 'helper'):
                 for pat in (groups or {}).get(role) or []:
                     self.rules.append((str(pat).lower(), cls, role))
+                for key in (groups or {}).get(f'{role}_ranges') or []:
+                    for net in ranges[key]['nets']:
+                        self.nets.append((ipaddress.ip_network(net), cls, role, key))
         for pat in doc.get('background') or []:
             self.rules.append((str(pat).lower(), BACKGROUND, 'background'))
+        for pat in doc.get('uncertain') or []:
+            self.rules.append((str(pat).lower(), None, 'uncertain'))
         self.rules.sort(key=lambda r: -len(r[0]))
         self._cache: dict[str, tuple | None] = {}
+        self._ip_cache: dict[str, tuple | None] = {}
+
+    def match_ip(self, ip: str) -> tuple | None:
+        if ip not in self._ip_cache:
+            hit = None
+            try:
+                addr = ipaddress.ip_address(ip)
+                for net, label, role, key in self.nets:
+                    if addr.version == net.version and addr in net:
+                        hit = (key, label, role)
+                        break
+            except ValueError:
+                pass
+            self._ip_cache[ip] = hit
+        return self._ip_cache[ip]
 
     def __len__(self) -> int:
-        return len(self.rules)
+        return len(self.rules) + len(self.nets)
 
     def match(self, name: str) -> tuple[str, str, str] | None:
         if name not in self._cache:
@@ -178,6 +210,7 @@ def label_capture(flows: pd.DataFrame, meta: pd.DataFrame, cap: dict, cfg: dict,
     asn_org = np.array([''] * n, dtype=object)
     mismatch = np.zeros(n, bool)
     cap_class = cap['capture_class']
+    real_mixed = cap.get('eval_tag') == 'real_mixed'
 
     # 1. background by rule
     bg_ports = set(cfg['background_ports'])
@@ -204,19 +237,24 @@ def label_capture(flows: pd.DataFrame, meta: pd.DataFrame, cap: dict, cfg: dict,
     scope = cfg['label_scope']
     server_ips = flows['server_ip'].tolist()
     for i in range(n):
-        if rule_bg[i] or not names[i]:
+        if rule_bg[i] or not names[i] or (real_mixed and kinds[i] != 'sni'):
             continue
         hit = matcher.match(names[i])
         if hit is None:
             continue
         pat, cls, role = hit
         pattern[i], source[i], conf[i] = pat, kinds[i], 'high'
+        if role == 'uncertain':                          # a name several apps share
+            source[i], conf[i] = f'{kinds[i]}_shared', 'low'
+            continue
         if cls == BACKGROUND or (role == 'helper' and scope == 'main_only'):
             group[i], label[i] = 'background', BACKGROUND
             continue
-        group[i], label[i] = 'app', cls
         if cap_class not in ('unknown', cls) and not cap['mixed_apps']:
-            mismatch[i], conf[i] = True, 'low'           # evidence contradicts the capture's prior
+            mismatch[i], conf[i] = True, 'low'           # another app's name in a single-app capture
+            if cfg.get('prior_mismatch', 'uncertain') == 'uncertain':
+                continue                                 # stays uncertain: excluded from fine-tuning
+        group[i], label[i] = 'app', cls
         # 4. ASN: confirm or weaken, never decide
         if asn is not None and asn.reader is not None:
             org = asn.org(server_ips[i])
@@ -225,7 +263,24 @@ def label_capture(flows: pd.DataFrame, meta: pd.DataFrame, cap: dict, cfg: dict,
             if expected and not any(e.lower() in org.lower() for e in expected):
                 conf[i] = 'low'
 
-    # 5. dominance fallback
+    # 5. published address ranges (server IP), for flows no name rule decided
+    if matcher.nets and not real_mixed:
+        for i in np.flatnonzero((group == 'uncertain') & ~rule_bg & (pattern == '')):
+            hit = matcher.match_ip(server_ips[i])
+            if hit is None:
+                continue
+            key, cls, role = hit
+            pattern[i], source[i], conf[i] = f'range:{key}', 'ip_range', 'medium'
+            if role == 'helper' and scope == 'main_only':
+                group[i], label[i] = 'background', BACKGROUND
+                continue
+            if cap_class not in ('unknown', cls) and not cap['mixed_apps']:
+                mismatch[i], conf[i] = True, 'low'
+                if cfg.get('prior_mismatch', 'uncertain') == 'uncertain':
+                    continue
+            group[i], label[i] = 'app', cls
+
+    # 6. dominance fallback (off by default)
     dom = cfg['dominance']
     if dom['enabled'] and not cap['mixed_apps'] and cap_class != 'unknown':
         free = (group == 'uncertain') & (names_a == '')
