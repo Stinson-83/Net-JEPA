@@ -1,3 +1,5 @@
+import numpy as np
+
 import make_synthetic_pcaps as syn
 
 
@@ -81,3 +83,11 @@ def test_vpn_mode_cap_can_be_switched_off(pipeline):
                  overrides=['step3.max_mss_v4=null', 'step3.max_mss_v6=null'])
     pk = r.packets(r.cid('vpn'), 'packets_clean')
     assert not pk['is_offload_split'].any() and pk['payload_len'].max() == 9960
+
+
+def test_timestamp_quantum_floors_every_packet(pipeline):
+    pkts = syn.udp_flow(sizes=(100, 200, 300, 400), gaps=[0.0102, 0.0003, 0.0151, 0.0049])
+    r = pipeline({'q': pkts}, steps='1-3', overrides=['step3.ts_quantum_s=0.01'])
+    ts = r.packets(r.cid('q'), 'packets_clean')['ts'].to_numpy()
+    k = ts / 0.01
+    assert np.allclose(k, np.round(k)) and len(set(np.round(k))) == 3     # 2nd and 3rd share a tick

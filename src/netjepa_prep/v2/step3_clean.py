@@ -146,6 +146,12 @@ def clean_packets(df: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, dict]:
         close = (ts[order][1:] - ts[order][:-1]) <= cfg['dup_window_ms'] / 1000.0
         dup[order[1:]] = same & close
     df = df[~dup].reset_index(drop=True)
+
+    # 1b. common timestamp resolution: floor every timestamp to step3.ts_quantum_s (all sources),
+    # so no source keeps a finer clock (or batching pattern) than the coarsest one
+    q = cfg.get('ts_quantum_s')
+    if q:
+        df['ts'] = np.floor(df['ts'].to_numpy(np.float64) / q) * q
     n = len(df)
 
     proto = df['proto'].to_numpy()

@@ -177,9 +177,10 @@ def flow_features(ts, direction, plen, flags, pure_ack, keepalive, quic_long,
     if payload is None:
         payload = plen
     n_pk, k_b, sn = cfg['n_packets'], cfg['n_bursts'], cfg['size_norm']
-    # flow-relative time on an integer-nanosecond grid: a gap depends only on the two packets,
-    # never on float rounding of the absolute timestamp
-    ts = np.round((np.asarray(ts, np.float64) - ts[0]) * 1e9) / 1e9
+    # flow-relative time on a 1 us grid (the finest resolution every source has, and coarser
+    # than the ~0.24 us float64 precision of epoch timestamps): a gap depends only on its two
+    # packets, never on float rounding of the absolute time
+    ts = np.round((np.asarray(ts, np.float64) - ts[0]) * 1e6) / 1e6
     ts = timing_clock(ts, handshake_phase(flags, payload, pure_ack, quic_long))
     skip = cfg['skip_pure_ack']
     eligible = ~(pure_ack | keepalive) if skip else ~keepalive
