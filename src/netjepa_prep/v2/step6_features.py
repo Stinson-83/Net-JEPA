@@ -11,13 +11,23 @@ observation window  all packets of the flow up to and including its N-th
 host context P    computed from flows of the same capture that the flow's
                   client opened in [start_ts - W, start_ts): strictly the past.
 
-Each flow yields  X [N, 15|16] + X_mask,  B [K, 4] + B_mask,  H [2*(size bins +
-IAT bins)],  S [20|22],  P [5] + P_valid. All values are stored after their
-fixed transforms (below) and BEFORE standardisation, which Step 7 fits on the
-finetune pool only. ``feature_schema`` lists every feature with its formula.
+Each flow yields  X [N, 13|14] + X_mask,  B [K, 4] + B_mask,  H [2*(size bins +
+IAT bins)],  S [19],  P [5]. All values are stored after their fixed transforms
+(below) and BEFORE standardisation, which Step 7 fits on the finetune pool only.
+``feature_schema`` lists every feature with its formula.
 
-Never features: IP addresses, ports, SNI, DNS names, ASN, TTL, capture_id,
-source, flow_id."""
+size              every packet size is the IP total length (``ip_len``: IP header +
+                  L4 header + payload). Link-layer headers and Ethernet minimum-
+                  frame padding never reach a feature (step6.size_basis).
+handshake phase   TCP: SYN / SYN-ACK packets and the pure ACKs before the first
+                  payload packet; QUIC: the long-header packets at the head of the
+                  flow. These packets keep their size and direction, but all their
+                  timestamps are collapsed onto the first packet after the
+                  handshake, so no gap, duration or rate depends on handshake timing.
+
+Never features (CLAUDE.md rule 1): IP addresses, ports, SNI, DNS names, ASN,
+TTL, capture_id, source, flow_id, retransmission / reordering flags,
+handshake timing, time since capture start (no P_valid)."""
 from __future__ import annotations
 
 import json
@@ -34,10 +44,11 @@ from .step4_flows import PROTO_CLASSES
 FORBIDDEN_INPUTS = {'src_ip', 'dst_ip', 'client_ip', 'server_ip', 'src_port', 'dst_port',
                     'client_port', 'server_port', 'ttl', 'ip_id', 'teid', 'vlan_id', 'capture_id',
                     'source', 'flow_id', 'flow_idx', 'matched_name', 'asn_org', 'seq', 'ack',
-                    'tcp_ts_val', 'tcp_ts_ecr', 'pkt_hash', 'pkt_idx'}
+                    'tcp_ts_val', 'tcp_ts_ecr', 'pkt_hash', 'pkt_idx', 'is_retx', 'is_ooo'}
 # Packet columns Step 6 is allowed to load.
-PACKET_INPUTS = ['flow_idx', 'pos_in_flow', 'ts', 'dir', 'payload_len', 'tcp_flags', 'proto',
-                 'is_pure_ack', 'is_keepalive', 'is_retx', 'is_ooo', 'is_quic_long']
+PACKET_INPUTS = ['flow_idx', 'pos_in_flow', 'ts', 'dir', 'ip_len', 'payload_len', 'tcp_flags', 'proto',
+                 'is_pure_ack', 'is_keepalive', 'is_quic_long']
+SIZE_BASIS = 'ip_total_length'
 
 
 def _f(group, name, unit, formula, inputs, agg='value'):
@@ -49,21 +60,19 @@ def feature_schema(cfg: dict) -> dict:
     """Name, index, unit, formula and source columns of every feature."""
     sn = cfg['size_norm']
     x = [
-        _f('X', 'size', 'fraction', f'min(payload_len, {sn}) / {sn}', ['payload_len']),
+        _f('X', 'size', 'fraction', f'min(ip_len, {sn}) / {sn}', ['ip_len']),
         _f('X', 'dir', 'sign', '+1 client->server, -1 server->client', ['dir']),
-        _f('X', 'iat', 'log-ms', 'log1p(ms since previous sequence packet) / 10', ['ts']),
+        _f('X', 'iat', 'log-ms', 'log1p(ms since previous sequence packet) / 10; 0 inside the handshake phase', ['ts']),
         _f('X', 'first', 'bool', '1 for the first sequence packet (iat = 0)', ['pos_in_flow']),
         _f('X', 'syn', 'bool', 'TCP SYN flag', ['tcp_flags']),
         _f('X', 'fin', 'bool', 'TCP FIN flag', ['tcp_flags']),
         _f('X', 'rst', 'bool', 'TCP RST flag', ['tcp_flags']),
         _f('X', 'psh', 'bool', 'TCP PSH flag', ['tcp_flags']),
-        _f('X', 'is_retx', 'bool', 'Step 3 retransmission flag', ['is_retx']),
-        _f('X', 'is_ooo', 'bool', 'Step 3 out-of-order flag', ['is_ooo']),
     ] + [_f('X', f'proto_{c}', 'bool', f'flow proto_class == {c}', ['proto_class']) for c in PROTO_CLASSES]
     if not cfg['skip_pure_ack']:
         x.append(_f('X', 'is_pure_ack', 'bool', 'Step 3 pure-ACK flag', ['is_pure_ack']))
     b = [
-        _f('B', 'signed_log_bytes', 'log-bytes', 'dir * log1p(payload bytes in burst)', ['dir', 'payload_len'], 'sum'),
+        _f('B', 'signed_log_bytes', 'log-bytes', 'dir * log1p(IP bytes of the burst\'s data packets)', ['dir', 'ip_len', 'payload_len'], 'sum'),
         _f('B', 'log_packets', 'log-count', 'log1p(packets in burst)', ['dir'], 'count'),
         _f('B', 'log_duration_ms', 'log-ms', 'log1p(last - first packet of burst, ms)', ['ts']),
         _f('B', 'log_gap_next_ms', 'log-ms',
@@ -74,36 +83,33 @@ def feature_schema(cfg: dict) -> dict:
     for d in ('up', 'down'):
         for i in range(len(sb) - 1):
             h.append(_f('H', f'size_{d}_{sb[i]}_{sb[i + 1] - 1}', 'fraction',
-                        f'share of {d} sequence packets with {sb[i]} <= payload_len < {sb[i + 1]}'
-                        + (' (or larger)' if i == len(sb) - 2 else ''), ['payload_len', 'dir'], 'histogram'))
+                        f'share of {d} sequence packets with {sb[i]} <= ip_len < {sb[i + 1]}'
+                        + (' (or larger)' if i == len(sb) - 2 else ''), ['ip_len', 'dir'], 'histogram'))
         for i in range(len(ib)):
             hi = f'< {ib[i + 1]}' if i + 1 < len(ib) else 'and above'
             h.append(_f('H', f'iat_{d}_{ib[i]}ms', 'fraction',
                         f'share of {d} same-direction gaps >= {ib[i]} ms {hi}', ['ts', 'dir'], 'histogram'))
     s = [
-        _f('S', 'log_bytes_up', 'log-bytes', 'log1p(sum payload_len, dir=+1)', ['payload_len', 'dir'], 'sum'),
-        _f('S', 'log_bytes_down', 'log-bytes', 'log1p(sum payload_len, dir=-1)', ['payload_len', 'dir'], 'sum'),
+        _f('S', 'log_bytes_up', 'log-bytes', 'log1p(sum ip_len, dir=+1)', ['ip_len', 'dir'], 'sum'),
+        _f('S', 'log_bytes_down', 'log-bytes', 'log1p(sum ip_len, dir=-1)', ['ip_len', 'dir'], 'sum'),
         _f('S', 'log_pkts_up', 'log-count', 'log1p(window packets, dir=+1)', ['dir'], 'count'),
         _f('S', 'log_pkts_down', 'log-count', 'log1p(window packets, dir=-1)', ['dir'], 'count'),
-        _f('S', 'up_byte_ratio', 'fraction', 'bytes_up / (bytes_up + bytes_down); 0.5 if both are 0', ['payload_len', 'dir'], 'ratio'),
-        _f('S', 'log_duration_ms', 'log-ms', 'log1p(t_obs - flow start, ms)', ['ts']),
+        _f('S', 'up_byte_ratio', 'fraction', 'bytes_up / (bytes_up + bytes_down); 0.5 if both are 0', ['ip_len', 'dir'], 'ratio'),
+        _f('S', 'log_duration_ms', 'log-ms', 'log1p(t_obs - end of the handshake phase, ms)', ['ts']),
         _f('S', 'log_pkts_per_s', 'log-rate', 'log1p(window packets / max(duration, 1 ms))', ['ts'], 'rate'),
         _f('S', 'syn_count', 'count', 'window packets with SYN', ['tcp_flags'], 'count'),
         _f('S', 'fin_count', 'count', 'window packets with FIN', ['tcp_flags'], 'count'),
         _f('S', 'rst_count', 'count', 'window packets with RST', ['tcp_flags'], 'count'),
         _f('S', 'pure_ack_share', 'fraction', 'pure ACKs / window packets', ['is_pure_ack'], 'ratio'),
-        _f('S', 'retx_share', 'fraction', 'retransmissions / window packets', ['is_retx'], 'ratio'),
     ]
     for d in ('up', 'down'):
         s += [_f('S', f'log_iat_mean_{d}', 'log-ms', f'log1p(mean gap between consecutive {d} sequence packets, ms)', ['ts', 'dir'], 'mean'),
               _f('S', f'log_iat_std_{d}', 'log-ms', 'log1p(std of those gaps, ms)', ['ts', 'dir'], 'std')]
     for d in ('up', 'down'):
-        s += [_f('S', f'size_mean_{d}', 'fraction', f'mean payload_len of {d} sequence packets / {sn}', ['payload_len', 'dir'], 'mean'),
-              _f('S', f'size_std_{d}', 'fraction', f'std payload_len of {d} sequence packets / {sn}', ['payload_len', 'dir'], 'std')]
-    if cfg['handshake_rtt']:
-        s += [_f('S', 'log_handshake_rtt_ms', 'log-ms',
-                 'log1p(first server packet after the client SYN / QUIC Initial, ms); 0 if invalid', ['ts', 'dir', 'tcp_flags']),
-              _f('S', 'handshake_rtt_valid', 'bool', '1 if the handshake was seen inside the window', ['tcp_flags'])]
+        s += [_f('S', f'size_mean_{d}', 'fraction', f'mean ip_len of {d} sequence packets / {sn}', ['ip_len', 'dir'], 'mean'),
+              _f('S', f'size_std_{d}', 'fraction', f'std ip_len of {d} sequence packets / {sn}', ['ip_len', 'dir'], 'std')]
+    if cfg.get('handshake_rtt'):
+        raise ValueError('step6.handshake_rtt is a rule-1 violation (handshake timing) and was removed')
     w = cfg['context_window_s']
     p = [
         _f('P', 'log_n_dst_ips', 'log-count', f'log1p(distinct server IPs of flows the client opened in the past {w}s)', ['server_ip'], 'distinct_count'),
@@ -117,6 +123,7 @@ def feature_schema(cfg: dict) -> dict:
         for i, f in enumerate(feats):
             f['index'] = i
         out[name] = feats
+    out['size_basis'] = SIZE_BASIS
     out['shapes'] = {'X': [cfg['n_packets'], len(x)], 'B': [cfg['n_bursts'], len(b)],
                      'H': [len(h)], 'S': [len(s)], 'P': [len(p)]}
     return out
@@ -137,11 +144,43 @@ def _hist(values: np.ndarray, edges: np.ndarray, open_right: bool) -> np.ndarray
     return (np.bincount(idx, minlength=nb) / len(values)).astype(np.float32)
 
 
-def flow_features(ts, direction, plen, flags, pure_ack, keepalive, retx, ooo, quic_long,
-                  proto_class: str, cfg: dict) -> dict | None:
-    """Features of one flow from its packets in flow order. ``None`` if the
-    flow has no sequence packet."""
+def handshake_phase(flags, payload, pure_ack, quic_long) -> np.ndarray:
+    """Packets of the flow head that belong to the TCP / QUIC handshake."""
+    n = len(flags)
+    hs = np.zeros(n, bool)
+    syn = (flags & TCP_SYN) > 0
+    first_data = np.flatnonzero(payload > 0)
+    end = first_data[0] if len(first_data) else n
+    if syn[:end].any():
+        hs[:end] = syn[:end] | pure_ack[:end]
+    elif quic_long[:1].any():
+        not_long = np.flatnonzero(~quic_long)
+        hs[:not_long[0] if len(not_long) else n] = True
+    return hs
+
+
+def timing_clock(ts, hs) -> np.ndarray:
+    """Timestamps with the handshake phase collapsed onto the first packet after it."""
+    if not hs.any():
+        return ts
+    rest = np.flatnonzero(~hs)
+    t0 = ts[rest[0]] if len(rest) else ts[0]
+    return np.where(hs, t0, ts)
+
+
+def flow_features(ts, direction, plen, flags, pure_ack, keepalive, quic_long,
+                  proto_class: str, cfg: dict, payload=None) -> dict | None:
+    """Features of one flow from its packets in flow order. ``plen`` is the IP
+    total length of each packet; ``payload`` (L4 payload bytes) is only used to
+    find data packets and the end of the TCP handshake. ``None`` if the flow has
+    no sequence packet."""
+    if payload is None:
+        payload = plen
     n_pk, k_b, sn = cfg['n_packets'], cfg['n_bursts'], cfg['size_norm']
+    # flow-relative time on an integer-nanosecond grid: a gap depends only on the two packets,
+    # never on float rounding of the absolute timestamp
+    ts = np.round((np.asarray(ts, np.float64) - ts[0]) * 1e9) / 1e9
+    ts = timing_clock(ts, handshake_phase(flags, payload, pure_ack, quic_long))
     skip = cfg['skip_pure_ack']
     eligible = ~(pure_ack | keepalive) if skip else ~keepalive
     seq_idx = np.flatnonzero(eligible)[:n_pk]
@@ -153,8 +192,9 @@ def flow_features(ts, direction, plen, flags, pure_ack, keepalive, retx, ooo, qu
 
     # ── X ──
     st, sd, sp, sf = ts[seq_idx], direction[seq_idx], plen[seq_idx], flags[seq_idx]
+    spay = payload[seq_idx]
     gap_ms = np.concatenate([[0.0], np.diff(st) * 1000.0])
-    n_x = 10 + len(PROTO_CLASSES) + (0 if skip else 1)
+    n_x = 8 + len(PROTO_CLASSES) + (0 if skip else 1)
     X = np.zeros((n_pk, n_x), np.float32)
     X[:L, 0] = np.minimum(sp, sn) / sn
     X[:L, 1] = sd
@@ -164,9 +204,7 @@ def flow_features(ts, direction, plen, flags, pure_ack, keepalive, retx, ooo, qu
     X[:L, 5] = (sf & TCP_FIN) > 0
     X[:L, 6] = (sf & TCP_RST) > 0
     X[:L, 7] = (sf & TCP_PSH) > 0
-    X[:L, 8] = retx[seq_idx]
-    X[:L, 9] = ooo[seq_idx]
-    X[:L, 10 + PROTO_CLASSES.index(proto_class)] = 1.0
+    X[:L, 8 + PROTO_CLASSES.index(proto_class)] = 1.0
     if not skip:
         X[:L, n_x - 1] = pure_ack[seq_idx]
     X_mask = np.zeros(n_pk, bool)
@@ -175,7 +213,7 @@ def flow_features(ts, direction, plen, flags, pure_ack, keepalive, retx, ooo, qu
     # ── B: bursts of same-direction data packets with gap < theta ──
     B = np.zeros((k_b, 4), np.float32)
     B_mask = np.zeros(k_b, bool)
-    data = sp > 0
+    data = spay > 0
     if data.any():
         bt, bd, bp = st[data], sd[data], sp[data]
         new = np.ones(len(bt), bool)
@@ -210,38 +248,25 @@ def flow_features(ts, direction, plen, flags, pure_ack, keepalive, retx, ooo, qu
          np.log1p(dur_ms), np.log1p(w_end / max(dur_ms / 1000.0, 1e-3)),
          float(((wf & TCP_SYN) > 0).sum()), float(((wf & TCP_FIN) > 0).sum()),
          float(((wf & TCP_RST) > 0).sum()),
-         float(pure_ack[:w_end].mean()), float(retx[:w_end].mean())]
+         float(pure_ack[:w_end].mean())]
     for d in (1, -1):
         S.extend(_stats_ms(st[sd == d]))
     for d in (1, -1):
         v = sp[sd == d]
         S.extend((float(v.mean()) / sn, float(v.std()) / sn) if len(v) else (0.0, 0.0))
-    if cfg['handshake_rtt']:
-        rtt, ok = 0.0, 0.0
-        if proto_class.startswith('tcp'):
-            c = np.flatnonzero(up & ((wf & TCP_SYN) > 0))
-        else:
-            c = np.flatnonzero(up & quic_long[:w_end])
-        if len(c):
-            srv = np.flatnonzero(down[c[0]:]) + c[0]
-            if len(srv):
-                rtt, ok = float(np.log1p((wt[srv[0]] - wt[c[0]]) * 1000.0)), 1.0
-        S += [rtt, ok]
     return {'X': X, 'X_mask': X_mask, 'B': B, 'B_mask': B_mask, 'H': H.astype(np.float32),
             'S': np.asarray(S, np.float32), 'n_seq': L, 't_obs': float(wt[-1])}
 
 
-def host_context(flows: pd.DataFrame, window_s: float) -> tuple[np.ndarray, np.ndarray]:
-    """Past-only host context P (and its validity flag) for every flow of ONE
-    capture. Uses only flows the same client opened strictly before the flow."""
+def host_context(flows: pd.DataFrame, window_s: float) -> np.ndarray:
+    """Past-only host context P for every flow of ONE capture. Uses only flows
+    the same client opened strictly before the flow. Nothing encodes the time
+    since capture start (no validity flag: rule 1)."""
     n = len(flows)
     P = np.zeros((n, 5), np.float32)
-    valid = np.zeros(n, bool)
     if not n:
-        return P, valid
-    cap_start = float(flows['start_ts'].min())
+        return P
     start = flows['start_ts'].to_numpy()
-    valid[:] = (start - cap_start) >= window_s
     sip, sport = flows['server_ip'].to_numpy(), flows['server_port'].to_numpy()
     cport, proto = flows['client_port'].to_numpy(), flows['proto'].to_numpy()
     for _client, idx in flows.groupby('client_ip', sort=False).indices.items():
@@ -256,7 +281,7 @@ def host_context(flows: pd.DataFrame, window_s: float) -> tuple[np.ndarray, np.n
             P[i] = (np.log1p(len(set(sip[past]))), np.log1p(len(set(sport[past]))),
                     np.log1p(len(set(cport[past]))), np.log1p(len(past) / window_s),
                     float((proto[past] == 17).mean()))
-    return P, valid
+    return P
 
 
 def extract_capture(pk: pd.DataFrame, flows: pd.DataFrame, cfg: dict) -> dict:
@@ -265,14 +290,15 @@ def extract_capture(pk: pd.DataFrame, flows: pd.DataFrame, cfg: dict) -> dict:
     pk = pk[pk['flow_idx'] >= 0].sort_values(['flow_idx', 'pos_in_flow'], kind='stable')
     fidx = pk['flow_idx'].to_numpy()
     ts, direction = pk['ts'].to_numpy(), pk['dir'].to_numpy(np.int64)
-    plen, flags = pk['payload_len'].to_numpy(np.float64), pk['tcp_flags'].to_numpy(np.int64)
+    plen, flags = pk['ip_len'].to_numpy(np.float64), pk['tcp_flags'].to_numpy(np.int64)
+    payload = pk['payload_len'].to_numpy(np.float64)
     flags = np.where(pk['proto'].to_numpy() == 6, flags, 0)
     pure_ack, keep = pk['is_pure_ack'].to_numpy(), pk['is_keepalive'].to_numpy()
-    retx, ooo, quic = pk['is_retx'].to_numpy(), pk['is_ooo'].to_numpy(), pk['is_quic_long'].to_numpy()
+    quic = pk['is_quic_long'].to_numpy()
     uniq, first = np.unique(fidx, return_index=True)
     bounds = np.append(first, len(fidx))
 
-    P_all, Pv_all = host_context(flows, cfg['context_window_s'])
+    P_all = host_context(flows, cfg['context_window_s'])
     pclass = flows['proto_class'].to_numpy()
     row_of = {int(f): i for i, f in enumerate(flows['flow_idx'].to_numpy())}
 
@@ -283,7 +309,7 @@ def extract_capture(pk: pd.DataFrame, flows: pd.DataFrame, cfg: dict) -> dict:
         a, b = bounds[j], bounds[j + 1]
         r = row_of[int(f)]
         ft = flow_features(ts[a:b], direction[a:b], plen[a:b], flags[a:b], pure_ack[a:b], keep[a:b],
-                           retx[a:b], ooo[a:b], quic[a:b], pclass[r], cfg)
+                           quic[a:b], pclass[r], cfg, payload=payload[a:b])
         if ft is None:
             continue
         for k in keys:
@@ -297,7 +323,6 @@ def extract_capture(pk: pd.DataFrame, flows: pd.DataFrame, cfg: dict) -> dict:
              'H': np.zeros((0, *sch['H']), np.float32), 'S': np.zeros((0, *sch['S']), np.float32)}
     out = {k: np.stack(acc[k]) if len(rows) else empty[k] for k in keys}
     out['P'] = P_all[rows]
-    out['P_valid'] = Pv_all[rows]
     out['flow_id'] = flows['flow_id'].to_numpy()[rows].astype(str)
     out['n_seq'] = np.asarray(n_seq, np.int32)
     return out

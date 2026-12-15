@@ -9,7 +9,7 @@ import pandas as pd
 
 from .config import RunContext
 
-ARRAYS = ('X', 'X_mask', 'B', 'B_mask', 'H', 'S', 'P', 'P_valid')
+ARRAYS = ('X', 'X_mask', 'B', 'B_mask', 'H', 'S', 'P')
 
 
 class FeatureStore:
@@ -29,7 +29,7 @@ class FeatureStore:
         out = {'X': np.zeros((n, *sh['X']), np.float32), 'X_mask': np.zeros((n, sh['X'][0]), bool),
                'B': np.zeros((n, *sh['B']), np.float32), 'B_mask': np.zeros((n, sh['B'][0]), bool),
                'H': np.zeros((n, *sh['H']), np.float32), 'S': np.zeros((n, *sh['S']), np.float32),
-               'P': np.zeros((n, *sh['P']), np.float32), 'P_valid': np.zeros(n, bool)}
+               'P': np.zeros((n, *sh['P']), np.float32)}
         pos = np.arange(n)
         for shard, g in idx.assign(_pos=pos).groupby('shard', sort=False):
             with np.load(self.ctx.resolve('features', shard)) as z:

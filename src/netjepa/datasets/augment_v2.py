@@ -2,7 +2,10 @@
 
 Network-behaviour augmentations (Horowicz et al., IEEE TNSM 2024): timing rescale and packet
 loss. They act on the unnormalised X of Step 6, where
-``X[:, 2] = log1p(gap_ms) / 10`` and ``X[:, 3]`` marks the first packet."""
+``X[:, 2] = log1p(gap_ms) / 10`` and ``X[:, 3]`` marks the first packet.
+
+Packets never move: a dropped packet only becomes invisible (mask False, row zeroed), and the
+next surviving packet's gap spans it, so position i is the same packet in both views."""
 from __future__ import annotations
 
 import numpy as np
@@ -34,12 +37,9 @@ def degrade(x: np.ndarray, mask: np.ndarray, rng: np.random.RandomState,
                 acc = 0.0
             else:
                 acc += gaps[i]
-        rows = x[:n][keep]
-        rows[:, IDX_IAT] = np.log1p(carried[keep]) / 10.0
-        x[:] = 0.0
-        x[:len(rows)] = rows
-        mask[:] = False
-        mask[:len(rows)] = True
+        x[:n, IDX_IAT] = np.log1p(carried) / 10.0
+        x[:n][~keep] = 0.0
+        mask[:n] = keep
     else:
         x[:n, IDX_IAT] = np.log1p(gaps) / 10.0
     return x.astype(np.float32), mask

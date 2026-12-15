@@ -1,8 +1,12 @@
 """PyTorch dataset over the v2 feature shards.
 
 Each item is a dict:
-    X [N, 15]  X_mask [N]  B [K, 4]  B_mask [K]  H [26]  S [20]  P [5]  P_valid []  label []
-(+ ``X_deg`` / ``X_deg_mask`` — a degraded view of X — when ``augment=True``).
+    X [N, 13]  X_mask [N]  B [K, 4]  B_mask [K]  H [26]  S [19]  P [5]  label []
+(+ ``X_deg`` / ``X_deg_mask`` — a degraded view of X — when ``augment=True``; every
+packet keeps its position in the degraded view, dropped packets are only masked).
+Augmentation randomness: one RandomState per DataLoader worker and epoch, seeded from
+``torch.initial_seed()`` (which PyTorch sets to base_seed + worker_id, with a fresh base_seed
+every epoch); in the main process the dataset's own RandomState(seed) is used.
 ``X_mask`` / ``B_mask`` are True on real slots. Raw per-packet inputs and
 masks are exposed as they are, so a model can mask at the INPUT (I-JEPA style)
 without any change here.
@@ -18,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import Dataset, WeightedRandomSampler
+from torch.utils.data import Dataset, WeightedRandomSampler, get_worker_info
 
 from netjepa_prep.v2.config import RunContext
 from netjepa_prep.v2.store import FeatureStore, load_labels, load_scalers, pool_table
@@ -54,7 +58,17 @@ class FlowDatasetV2(Dataset):
         self.augment = augment
         self.aug_kwargs = aug_kwargs or {}
         self.rng = np.random.RandomState(seed)
+        self._rng_seed = None                                  # torch seed the worker RNG was built from
         self.shapes = store.schema['shapes']
+
+    def _worker_rng(self) -> np.random.RandomState:
+        if get_worker_info() is None:
+            return self.rng
+        seed = torch.initial_seed()
+        if seed != self._rng_seed:                     # new worker, or new epoch
+            self._rng_seed = seed
+            self.rng = np.random.RandomState(seed % (2 ** 32))
+        return self.rng
 
     def __len__(self) -> int:
         return len(self.labels)
@@ -76,12 +90,11 @@ class FlowDatasetV2(Dataset):
             'H': torch.from_numpy(self._norm('H', d['H'][i])),
             'S': torch.from_numpy(self._norm('S', d['S'][i])),
             'P': torch.from_numpy(self._norm('P', d['P'][i])),
-            'P_valid': torch.tensor(float(d['P_valid'][i])),
             'label': torch.tensor(int(self.labels[i]), dtype=torch.long),
             'flow_idx': torch.tensor(i, dtype=torch.long),
         }
         if self.augment:
-            xd, md = degrade(x, xm, self.rng, **self.aug_kwargs)
+            xd, md = degrade(x, xm, self._worker_rng(), **self.aug_kwargs)
             item['X_deg'] = torch.from_numpy(self._norm('X', xd, md))
             item['X_deg_mask'] = torch.from_numpy(md)
         return item

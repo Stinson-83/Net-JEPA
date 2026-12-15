@@ -127,14 +127,13 @@ step5:
 step6:
   n_packets: 64
   skip_pure_ack: true
-  size_norm: 1460
+  size_norm: 1500                 # sizes are IP total length (ip_len); see step6 docstring
   iat_unit: ms
   burst_gap_ms: 50
   n_bursts: 16
-  size_bins: [0, 1, 101, 301, 601, 901, 1201, 1461]
+  size_bins: [0, 53, 101, 301, 601, 901, 1201, 1501]   # IP total length; [0, 53) = header-only
   iat_bins_ms: [0, 1, 10, 100, 1000, 10000]
   context_window_s: 60
-  handshake_rtt: false            # adds handshake_rtt_ms + validity to S
   context_series: false           # TrafficScope-style past-window series (not implemented)
   shard_flows: 10000
 

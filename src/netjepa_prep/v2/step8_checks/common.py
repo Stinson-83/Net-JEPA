@@ -19,10 +19,7 @@ def flatten(data: dict, groups: str = GROUPS) -> np.ndarray:
     n = len(data['S'])
     parts = []
     for g in groups:
-        if g == 'P':
-            parts += [data['P'], data['P_valid'].reshape(n, 1).astype(np.float32)]
-        else:
-            parts.append(data[g].reshape(n, -1))
+        parts.append(data[g].reshape(n, -1))
     return np.concatenate(parts, axis=1) if parts else np.zeros((n, 0), np.float32)
 
 

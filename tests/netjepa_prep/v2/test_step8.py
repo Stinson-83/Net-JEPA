@@ -48,7 +48,7 @@ def test_reruns(run8):
     check(run8, 'accuracy_vs_n')
     assert report(run8, 'accuracy_vs_n')['n_packets'].tolist() == [8, 64]
     derived = run8.ctx.run_dir / 'derived' / 'n8'
-    assert json.loads((derived / 'feature_schema.json').read_text())['shapes']['X'] == [8, 15]
+    assert json.loads((derived / 'feature_schema.json').read_text())['shapes']['X'] == [8, 13]
     assert not (derived / 'packets_flow').exists()                 # upstream artifacts are reused
     check(run8, 'sensitivity')
     s = report(run8, 'sensitivity')

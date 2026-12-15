@@ -21,7 +21,7 @@ from .pcapio import capture_summary, detect_format
 MANIFEST_COLUMNS = [
     'capture_id', 'source', 'path', 'sha256', 'capture_class', 'device', 'capture_point',
     'link_type', 'start_ts', 'end_ts', 'duration_s', 'n_packets', 'file_size',
-    'pcap_available', 'mixed_apps', 'tunnelled', 'duplicate_of', 'notes',
+    'pcap_available', 'mixed_apps', 'tunnelled', 'duplicate_of', 'notes', 'size_basis', 'eval_tag',
 ]
 
 
@@ -104,7 +104,11 @@ def run(ctx: RunContext) -> pd.DataFrame:
                 'capture_class': cls or 'unknown',
                 'device': sc.get('device', 'unknown'), 'capture_point': sc.get('capture_point', 'unknown'),
                 'pcap_available': p.suffix.lower() in pcap_ext,
-                'mixed_apps': bool(sc.get('mixed_apps', False)),
+                'mixed_apps': bool(sc.get('mixed_apps', False)) or p.stem in sc.get('mixed_captures', []),
+                # captures that really carry several apps at once: labelled per flow by their own
+                # name only, and kept as a real-mixed test case
+                'eval_tag': 'real_mixed' if p.stem in sc.get('mixed_captures', []) else '',
+                'size_basis': 'ip_total_length',          # Step 6 sizes (see step6_features)
                 'tunnelled': str(sc.get('tunnelled', 'unknown')),
                 'duplicate_of': '', 'notes': sc.get('notes', '') + ('' if cls else ' | no class_map match'),
             })

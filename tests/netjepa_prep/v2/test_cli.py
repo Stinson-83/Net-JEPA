@@ -43,7 +43,7 @@ def test_cli_end_to_end_parallel_and_rerun(tmp_path):
     assert len(FeatureStore(run_dir).index) == 6
 
     main(['run', '--run-dir', str(run_dir), '--steps', '6', '--set', 'step6.n_packets=8'])
-    assert FeatureStore(run_dir).load()['X'].shape == (6, 8, 15)
+    assert FeatureStore(run_dir).load()['X'].shape == (6, 8, 13)
 
     main(['run', '--derive-from', str(run_dir), '--run-id', 'child', '--steps', '6',
           '--set', 'step6.n_bursts=4', '--set', f'paths.out={tmp_path / "out"}'])
@@ -65,7 +65,9 @@ def test_augmentation_keeps_structure():
     for _ in range(50):
         xd, md = degrade(x, mask, rng, iat_scale_prob=0.0, drop_prob=1.0)
         n = int(md.sum())
-        assert 8 <= n < 10 and xd[0, 3] == 1 and not xd[n:].any()
-        assert np.expm1(xd[:n, 2] * 10).sum() <= total_ms * 1.001      # gaps are carried, never invented
+        assert 8 <= n < 10 and md[0] and xd[0, 3] == 1 and not (md & ~mask).any()
+        assert not xd[~md].any()                                         # dropped rows are invisible
+        assert np.allclose(xd[md][:, 0], x[md][:, 0])                    # packets never move
+        assert np.expm1(xd[md, 2] * 10).sum() <= total_ms * 1.001        # gaps are carried, never invented
     xd, md = degrade(x, mask, rng, iat_scale_prob=1.0, drop_prob=0.0)
     assert md.sum() == 10 and not np.allclose(xd[:, 2], x[:, 2]) and np.allclose(xd[:, 0], x[:, 0])

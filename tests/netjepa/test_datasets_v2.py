@@ -28,9 +28,9 @@ def test_dataset_items_and_samplers(run_dir):
     from netjepa.datasets.v2 import FlowDatasetV2, make_class_balanced_sampler, make_pretrain_sampler
     ds = FlowDatasetV2(run_dir, 0, 'finetune')
     item = ds[0]
-    assert item['X'].shape == (64, 15) and item['X_mask'].dtype == torch.bool
-    assert item['B'].shape == (16, 4) and item['H'].shape == (26,) and item['S'].shape == (20,)
-    assert item['P'].shape == (5,) and item['label'].item() in (0, 1, 2)
+    assert item['X'].shape == (64, 13) and item['X_mask'].dtype == torch.bool
+    assert item['B'].shape == (16, 4) and item['H'].shape == (26,) and item['S'].shape == (19,)
+    assert item['P'].shape == (5,) and item['label'].item() in (0, 1, 2) and 'P_valid' not in item
     assert not item['X'][~item['X_mask']].any()
     assert len(list(make_class_balanced_sampler(ds))) == len(ds)
     pre = FlowDatasetV2(run_dir, 0, 'pretrain', augment=True)
@@ -45,7 +45,7 @@ def test_adapter_runs_model_on_v2_batches(run_dir):
     from netjepa.datasets.v2 import FlowDatasetV2
     ds = FlowDatasetV2(run_dir, 0, 'pretrain', augment=True)
     batch = next(iter(DataLoader(ds, batch_size=4)))
-    for kind, ctx_dim in (('none', 52), ('mlp', 84), ('transformer', 84)):
+    for kind, ctx_dim in (('none', 50), ('mlp', 82), ('transformer', 82)):
         model = NetJEPAV2(ds.shapes, burst_encoder=kind)
         assert model.core.flow_ctx_dim == ctx_dim
         assert model.forward_online(batch, degraded=True).shape == (4, 64, 128)
