@@ -98,8 +98,9 @@ step3:
   # announces <= 1460.
   max_mss_v4: 1460
   # Common timestamp resolution (seconds) applied to EVERY source after dedup; null = off.
-  # Chosen in Stage 0b from the zero-gap and source probes only (docs/stage0/0b_round2.md).
-  ts_quantum_s: null
+  # Chosen in Stage 0b round 2 from the zero-gap and source probes only (docs/stage0/0b_round2.md):
+  # coarsest native resolution across sources = 1 us (VLC Linux, 5G, CG; VLC Windows is 1 ns).
+  ts_quantum_s: 1.0e-6
   max_mss_v6: 1440
   tcp_timestamp_overhead: 12      # bytes taken from the MSS when TCP timestamps are on
 

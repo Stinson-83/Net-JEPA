@@ -91,3 +91,15 @@ def test_timestamp_quantum_floors_every_packet(pipeline):
     ts = r.packets(r.cid('q'), 'packets_clean')['ts'].to_numpy()
     k = ts / 0.01
     assert np.allclose(k, np.round(k)) and len(set(np.round(k))) == 3     # 2nd and 3rd share a tick
+
+
+def test_timestamp_quantum_keeps_microsecond_pcaps_exact(pipeline, tmp_path):
+    """A 1 us quantum must reproduce a us pcap's stored times exactly at any epoch offset
+    (float error of epoch seconds must not move a packet to a neighbouring tick)."""
+    from scapy.utils import RawPcapReader
+    for t0, name in ((1700000000.123456, 'a'), (1700000000.553456, 'b'), (1600000123.999999, 'c')):
+        pk = syn.udp_flow(sizes=(100, 200, 300, 400, 500), gaps=[0.000123, 0.0000004, 0.0102, 0.0003, 0.7], t0=t0)
+        r = pipeline({name: pk}, steps='1-3', overrides=['step3.ts_quantum_s=1e-6'])
+        ts = r.packets(r.cid(name), 'packets_clean')['ts'].to_numpy()
+        stored = [m.sec * 10**6 + m.usec for _, m in RawPcapReader(str(tmp_path / 'raw' / 'srca' / f'{name}.pcap'))]
+        assert np.array_equal(np.round(np.diff(ts) * 1e6), np.diff(stored))

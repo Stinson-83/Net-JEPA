@@ -1,0 +1,109 @@
+# commit 071ac76f
+# command: .venv/bin/python scripts/stage0/draft_rule_counts.py data/processed_v2/s0r2_vlc_071ac76f
+               cls       role                                   pattern  flows                                                             apps
+   video_on_demand       main                           *.nflxvideo.net   1212                                                     netflix:1212
+   video_on_demand       main                              *.pv-cdn.net    151                                                        prime:151
+   video_on_demand       main                             *.aiv-cdn.net     17                                                         prime:17
+   video_on_demand       main                         *.googlevideo.com     82                                                       youtube:82
+   video_on_demand     helper                              *.nflxso.net     58                                                       netflix:58
+   video_on_demand     helper                             *.netflix.com    154                                                      netflix:154
+   video_on_demand     helper                          *.primevideo.com     77                                                         prime:77
+   video_on_demand     helper                               *.ytimg.com     56                                                 web:6,youtube:50
+   video_on_demand     helper                   youtube-ui.l.google.com     29                                                 web:1,youtube:28
+   audio_streaming       main                           audio-*.scdn.co     10                                                       spotify:10
+   audio_streaming       main                    audio-*.spotifycdn.com      1                                                        spotify:1
+   audio_streaming       main video-akpcw-cdn-spotify-com.akamaized.net      5                                                        spotify:5
+   audio_streaming     helper                                 i.scdn.co     71                                                       spotify:71
+   audio_streaming     helper                             *.spotify.com    565                                  netflix:8,spotify:552,youtube:5
+   audio_streaming     helper                          *.spotifycdn.com      5                                                        spotify:5
+         metaverse     helper                              *.rbxcdn.com   1107                                                      roblox:1107
+         metaverse     helper                              *.roblox.com   1113                                                      roblox:1113
+video_conferencing     helper                       teams.microsoft.com     14                                                         teams:14
+video_conferencing     helper                    *.teams.cdn.office.net     19                                                         teams:19
+video_conferencing     helper           teams.events.data.microsoft.com     20                                                         teams:20
+      web_browsing       main                                 owin6g.eu      0                                                                 
+      web_browsing       main                               *.owin6g.eu    111                                                          web:111
+      web_browsing       main                               *.licdn.com     36                                                           web:36
+      web_browsing       main                            *.linkedin.com      7                                                            web:7
+      web_browsing       main                              *.bbci.co.uk     40                                                           web:40
+      web_browsing       main                               *.bbc.co.uk      1                                                            web:1
+      web_browsing       main                                 *.bbc.com     32                                                           web:32
+      web_browsing       main                           *.wikipedia.org      0                                                                 
+      web_browsing       main                           *.wikimedia.org     16                                                           web:16
+      web_browsing       main                            www.google.com     27                               spotify:4,teams:3,web:9,youtube:11
+      web_browsing       main                            www.amazon.com      0                                                                 
+      web_browsing     helper                     imasdk.googleapis.com      7                                                            web:7
+      web_browsing     helper                encrypted-tbn0.gstatic.com      6                                                            web:6
+        background background                             *.mozilla.net     47                      netflix:4,prime:1,teams:17,web:5,youtube:20
+        background background                             *.mozilla.com    106                    netflix:25,prime:9,teams:11,web:14,youtube:47
+        background background                             *.mozilla.org     32            netflix:11,prime:3,roblox:2,spotify:1,web:8,youtube:7
+        background background                               *.lencr.org     18     netflix:2,prime:1,roblox:1,spotify:2,teams:4,web:2,youtube:6
+        background background                            *.snapcraft.io      6                                netflix:2,teams:2,web:1,youtube:1
+        background background                      *.data.microsoft.com     79 netflix:2,prime:12,roblox:19,spotify:14,teams:19,web:5,youtube:8
+        background background                            *.xboxlive.com      3                                               roblox:1,youtube:2
+        background background                            *.gamepass.com     94 netflix:6,prime:8,roblox:31,spotify:19,teams:12,web:5,youtube:13
+        background background                            login.live.com      3                                     roblox:1,spotify:1,youtube:1
+        background background                                *.gvt1.com      5                                              spotify:4,youtube:1
+        background background       optimizationguide-pa.googleapis.com     46                                                       spotify:46
+        background background               safebrowsing.googleapis.com    144          netflix:86,prime:15,spotify:3,teams:1,web:23,youtube:16
+        background background             connectivity-check.ubuntu.com    130          netflix:37,prime:9,spotify:20,teams:12,web:5,youtube:47
+        background background                    *.dsp.mp.microsoft.com     93  netflix:4,prime:10,roblox:31,spotify:25,teams:7,web:9,youtube:7
+        background background                            ecs.office.com     33                    prime:6,roblox:15,spotify:7,teams:4,youtube:1
+        background background                           *.getpocket.com     12                        netflix:3,prime:1,teams:1,web:2,youtube:5
+         uncertain  uncertain                        m.media-amazon.com     41                                                  prime:31,web:10
+         uncertain  uncertain                         *.doubleclick.net    102                                                web:56,youtube:46
+         uncertain  uncertain                   *.googlesyndication.com    113                                                web:62,youtube:51
+         uncertain  uncertain                  www.googleadservices.com     14                                                 web:3,youtube:11
+         uncertain  uncertain                        *.doubleverify.com    212                                                          web:212
+         uncertain  uncertain                       *.elb.amazonaws.com     53    netflix:3,prime:4,roblox:18,spotify:9,teams:6,web:5,youtube:8
+         uncertain  uncertain                          *.cloudfront.net     22                                                   prime:6,web:16
+         uncertain  uncertain                           *.akamaized.net      0                                                                 
+
+names in more than one app:
+                                                                                         apps  flows                           rule
+matched_name                                                                                                                       
+spclient.wg.spotify.com                                               netflix,spotify,youtube    242                  *.spotify.com
+safebrowsing.googleapis.com                           netflix,prime,spotify,teams,web,youtube    144    safebrowsing.googleapis.com
+connectivity-check.ubuntu.com                         netflix,prime,spotify,teams,web,youtube    130  connectivity-check.ubuntu.com
+catalog.gamepass.com                           netflix,prime,roblox,spotify,teams,web,youtube     94                 *.gamepass.com
+play.google.com                                                             teams,web,youtube     60                           None
+i.ytimg.com                                                                       web,youtube     56                    *.ytimg.com
+array810.prod.do.dsp.mp.microsoft.com          netflix,prime,roblox,spotify,teams,web,youtube     54         *.dsp.mp.microsoft.com
+cdl-lb-1356093980.us-east-1.elb.amazonaws.com  netflix,prime,roblox,spotify,teams,web,youtube     51            *.elb.amazonaws.com
+googleads.g.doubleclick.net                                                       web,youtube     43              *.doubleclick.net
+mobile.events.data.microsoft.com               netflix,prime,roblox,spotify,teams,web,youtube     42           *.data.microsoft.com
+m.media-amazon.com                                                                  prime,web     41             m.media-amazon.com
+pagead2.googlesyndication.com                                                     web,youtube     41        *.googlesyndication.com
+push.services.mozilla.com                                     netflix,prime,teams,web,youtube     40                  *.mozilla.com
+www.gstatic.com                                                                   web,youtube     37                           None
+contile.services.mozilla.com                                  netflix,prime,teams,web,youtube     36                  *.mozilla.com
+ecs.office.com                                             prime,roblox,spotify,teams,youtube     33                 ecs.office.com
+www.youtube.com                                                                   web,youtube     33                           None
+youtube-ui.l.google.com                                                           web,youtube     29        youtube-ui.l.google.com
+unagi-eu.amazon.com                                                                 prime,web     28                           None
+firefox-settings-attachments.cdn.mozilla.net                        netflix,teams,web,youtube     27                  *.mozilla.net
+www.google.com                                                      spotify,teams,web,youtube     27                 www.google.com
+tpc.googlesyndication.com                                                         web,youtube     27        *.googlesyndication.com
+v10.events.data.microsoft.com                  netflix,prime,roblox,spotify,teams,web,youtube     24           *.data.microsoft.com
+incoming.telemetry.mozilla.org                       netflix,prime,roblox,spotify,web,youtube     23                  *.mozilla.org
+fonts.gstatic.com                                                                 web,youtube     19                           None
+
+unmatched names with >= 0.5% of their app's bytes:
+  app                         matched_name  flows    share
+prime amazon-m-7556-dsrw.s.loris.llnwd.net      2 0.151195
+teams     fa000000122.resources.office.net      2 0.101824
+prime           avodmp4s3ww-a.akamaihd.net      7 0.022613
+  web                      unagi.amazon.es     16 0.014313
+  web                        www.amazon.es      4 0.010471
+  web                  accounts.google.com      7 0.006294
+
+named flows covered by a draft rule, per app:
+         named  covered  share
+app                           
+netflix   1641     1617  0.985
+prime      431      361  0.838
+roblox    2376     2339  0.984
+spotify    834      799  0.958
+teams      200      152  0.760
+web       1360      715  0.526
+youtube    651      474  0.728

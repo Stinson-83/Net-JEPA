@@ -150,8 +150,15 @@ def clean_packets(df: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, dict]:
     # 1b. common timestamp resolution: floor every timestamp to step3.ts_quantum_s (all sources),
     # so no source keeps a finer clock (or batching pattern) than the coarsest one
     q = cfg.get('ts_quantum_s')
-    if q:
-        df['ts'] = np.floor(df['ts'].to_numpy(np.float64) / q) * q
+    q = float(q) if q not in (None, '', 'null', 0) else None      # '1e-6' from a CLI override is a str in YAML
+    if q and len(df):
+        # Epoch float64 values carry up to ~0.12 us of rounding error, so a plain floor at 1 us
+        # would put identical-in-the-pcap times on different ticks depending on their absolute
+        # value. A quarter-tick tolerance recovers timestamps already on the grid exactly (us
+        # pcaps); finer clocks (ns pcaps) map onto the same whole-second-aligned grid.
+        ts = df['ts'].to_numpy(np.float64)
+        origin = np.floor(ts.min())
+        df['ts'] = origin + np.floor((ts - origin) / q + 0.25) * q
     n = len(df)
 
     proto = df['proto'].to_numpy()
