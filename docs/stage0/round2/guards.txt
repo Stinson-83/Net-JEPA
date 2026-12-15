@@ -1,0 +1,15 @@
+# commit 8dcef268
+# command: .venv/bin/python -m pytest tests/guards -q -p no:cacheprovider -rA 2>&1 | grep -E '^(PASSED|FAILED|ERROR)|passed|failed'
+PASSED tests/guards/test_no_identifiers.py::test_rewriting_ips_ports_ttl_and_names_leaves_features_identical
+PASSED tests/guards/test_no_identifiers.py::test_handshake_timing_never_reaches_features
+PASSED tests/guards/test_no_identifiers.py::test_schema_has_no_banned_inputs
+PASSED tests/guards/test_no_identifiers.py::test_dataset_items_carry_no_capture_position
+PASSED tests/guards/test_split_disjoint.py::test_frozen_file_matches_its_hash
+PASSED tests/guards/test_split_disjoint.py::test_loader_rejects_a_tampered_file
+PASSED tests/guards/test_split_disjoint.py::test_three_folds_disjoint_by_capture_and_group
+PASSED tests/guards/test_view_alignment.py::test_degrade_keeps_packets_at_their_positions
+PASSED tests/guards/test_view_alignment.py::test_dataset_views_are_aligned
+PASSED tests/guards/test_worker_rng.py::test_workers_and_epochs_draw_different_augmentations
+FAILED tests/guards/test_mask_leak.py::test_perturbing_hidden_packets_leaves_context_outputs_identical
+FAILED tests/guards/test_mask_terminates.py::test_valid_masks_for_every_length_1_to_64
+2 failed, 10 passed in 27.28s

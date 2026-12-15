@@ -1,0 +1,9 @@
+# commit 8dcef268
+# command: .venv/bin/python -m netjepa_prep.v2.cli run --steps 1-5 --set paths.raw=data/raw --set sources.vlc.root=vlc --set run_id=s0r2_vlc_8dcef268 --set workers=4 --set step5.domains=src/netjepa_prep/configs/domains.draft.yaml 2>&1 | grep -E 'step[0-9]:|ERROR'
+16:01:53 | WARNING | step1: source cloud_gaming: data/raw/CG_raw not found — skipped
+16:01:53 | WARNING | step1: source fiveg: data/raw/5G_Traffic_Datasets not found — skipped
+16:02:10 | INFO    | step1: 58 files, 58 with pcaps, 0 duplicate(s)
+16:03:06 | INFO    | step2: 58 captures, 25189627 packets, 11707 SNI events, 69811 DNS answers
+16:03:13 | INFO    | step3: 58 captures cleaned; mean rates by source:
+16:03:19 | INFO    | step4: 24691 flows from 58 captures (0 packets left unassigned)
+16:03:20 | INFO    | step5: 24691 flows -> {"background": 16880, "uncertain": 5707, "app": 2104}

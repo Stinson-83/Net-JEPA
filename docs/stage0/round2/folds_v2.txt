@@ -1,0 +1,38 @@
+# commit 8dcef268
+# command: PYTHONPATH=src .venv/bin/python scripts/stage0/make_folds_v2.py
+/Users/kritik/Desktop/Net-JEPA/.venv/lib/python3.9/site-packages/sklearn/model_selection/_split.py:1023: UserWarning: The least populated class in y has only 2 members, which is less than n_splits=4.
+  warnings.warn(
+/Users/kritik/Desktop/Net-JEPA/.venv/lib/python3.9/site-packages/sklearn/model_selection/_split.py:1023: UserWarning: The least populated class in y has only 1 members, which is less than n_splits=4.
+  warnings.warn(
+/Users/kritik/Desktop/Net-JEPA/.venv/lib/python3.9/site-packages/sklearn/model_selection/_split.py:1023: UserWarning: The least populated class in y has only 2 members, which is less than n_splits=4.
+  warnings.warn(
+folds.json v2 sha256 9f38a3490e14c360ec7cf892a1e63426a824e4be90eac9a0415ab7af2d021e14; seed 0 (seeds tried: [0])
+ fold  part  captures  groups  units  VLC  5G  CG
+    0 train        51      48     14   28  21 2.0
+    0   val        17      15     11   10   7 0.0
+    0  test        35      30     13   20  12 3.0
+    1 train        52      46     14   30  19 3.0
+    1   val        18      16     10    8   8 2.0
+    1  test        33      31     12   20  13 0.0
+    2 train        50      45     14   30  18 2.0
+    2   val        18      16     12   10   7 1.0
+    2  test        35      32     14   18  15 2.0
+
+per unit: groups, training groups per fold, test folds it appears in
+  5G|GeForce_Now               groups  9  train groups/fold [5, 3, 4]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  5G|KT_GameBox                groups 10  train groups/fold [5, 6, 5]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  5G|Naver_NOW                 groups  4  train groups/fold [3, 2, 2]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  5G|YouTube_Live              groups  4  train groups/fold [1, 2, 1]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  5G|Zepeto                    groups 10  train groups/fold [6, 4, 4]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  5G|Zoom                      groups  3  train groups/fold [1, 2, 2]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  CG|Xbox_Cloud                groups  3  train groups/fold [1, 2, 1]  test folds [np.int64(0), np.int64(2)]
+  VLC|netflix                  groups  9  train groups/fold [6, 4, 6]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  VLC|prime                    groups  4  train groups/fold [3, 1, 2]  test folds [np.int64(1), np.int64(2)]
+  VLC|roblox                   groups  6  train groups/fold [1, 5, 4]  test folds [np.int64(0), np.int64(2)]
+  VLC|spotify                  groups  6  train groups/fold [3, 2, 2]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  VLC|teams                    groups  6  train groups/fold [2, 4, 3]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  VLC|web                      groups  6  train groups/fold [2, 3, 3]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+  VLC|youtube                  groups 13  train groups/fold [9, 6, 6]  test folds [np.int64(0), np.int64(1), np.int64(2)]
+
+excluded (LOGO only): ['5G|AfreecaTV', '5G|Battleground', '5G|Google_Meet', '5G|MS_Teams', '5G|Netflix', '5G|Roblox', '5G|Teamfight_Tactics', '5G|YouTube'] -> 26 captures
+logo_small_units.json sha256 0f949d764fcf9eaff721d505497f5dd1fd6ff1b0066c58613f88a2c655daedc6

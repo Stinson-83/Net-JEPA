@@ -1,5 +1,5 @@
 {
- "rule": "app units (source|app) with fewer than 3 groups; each group is held out once, training on every capture outside that group",
+ "rule": "app units (source|app) with fewer than 3 groups: not in the 3-fold split; each group is held out once, training on every capture outside that group; never in primary macro-F1",
  "seed": 0,
  "units": {
   "5G|AfreecaTV": [
@@ -94,5 +94,6 @@
     "test_group": "5g:YouTube_1"
    }
   ]
- }
+ },
+ "version": 2
 }

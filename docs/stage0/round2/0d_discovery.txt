@@ -1,0 +1,96 @@
+# commit 8dcef268
+# command: .venv/bin/python scripts/stage0/discover_by_app.py data/processed_v2/s0r2_vlc_8dcef268 12
+         flows       bytes  captures  named_flows  named_bytes  named_flow_share  named_byte_share
+app                                                                                               
+netflix   4470  1475673200         9         1641    891894043             0.367             0.604
+prime     2127  1121154685         4          431    646095892             0.203             0.576
+roblox    5552  1235671453         6         2376    459407224             0.428             0.372
+spotify   3502   310658241         6          834    161229590             0.238             0.519
+teams     1399  1177920414         6          200     30677450             0.143             0.026
+web       4646   386292219        14         1360    134628837             0.293             0.349
+youtube   2995  6101473260        13          651   4647343332             0.217             0.762
+    app                                            matched_name  flows  captures  byte_share  other_apps    kind
+netflix         ipv4-c003-mad001-digies-isp.1.oca.nflxvideo.net    379         5      0.1955           0     sni
+netflix         ipv4-c001-mad002-digies-isp.1.oca.nflxvideo.net    124         3      0.0988           0 dns,sni
+netflix         ipv4-c002-mad002-digies-isp.1.oca.nflxvideo.net    153         4      0.0841           0 dns,sni
+netflix         ipv4-c006-mad001-digies-isp.1.oca.nflxvideo.net    289         5      0.0711           0     sni
+netflix         ipv4-c004-mad001-digies-isp.1.oca.nflxvideo.net    178         6      0.0525           0     sni
+netflix         ipv4-c005-mad001-digies-isp.1.oca.nflxvideo.net     28         3      0.0406           0     sni
+netflix                            occ-0-8476-5573.1.nflxso.net     58         9      0.0257           0     sni
+netflix         ipv4-c004-mad002-digies-isp.1.oca.nflxvideo.net     25         4      0.0183           0 dns,sni
+netflix         ipv4-c003-mad002-digies-isp.1.oca.nflxvideo.net     22         3      0.0059           0     sni
+netflix                                         www.netflix.com     18         6      0.0041           0 dns,sni
+netflix         ipv4-c002-mad001-digies-isp.1.oca.nflxvideo.net      7         2      0.0037           0     sni
+netflix                                        logs.netflix.com    120         9      0.0012           0 dns,sni
+  prime abe65ofaaaaaaaammot2akkzav4s6.pop-es-cf.dash.pv-cdn.net    122         1      0.1237           0 dns,sni
+  prime abe65ofaaaaaaaamddalkqt2gxesn.pop-es-cf.dash.pv-cdn.net      4         1      0.0986           0     sni
+  prime                     s3-iad-2.cf.trailer.row.aiv-cdn.net     11         3      0.0937           0     sni
+  prime                    amazon-m-7556-dsrw.s.loris.llnwd.net      2         1      0.0871           0     dns
+  prime                        m-7556s3.ll.dash.row.aiv-cdn.net      2         1      0.0608           0     sni
+  prime abe65ofaaaaaaaamklmrbvs5tujlr.pop-es-cf.dash.pv-cdn.net      3         1      0.0492           0     sni
+  prime                     s3-dub-2.cf.trailer.row.aiv-cdn.net      2         2      0.0188           0     sni
+  prime                             cf-trickplay.aux.pv-cdn.net      4         3      0.0159           0     sni
+  prime                              avodmp4s3ww-a.akamaihd.net      7         3      0.0130           0     sni
+  prime                        s3.ll.videorolls.row.aiv-cdn.net      1         1      0.0065           0     sni
+  prime abe65ofaaaaaaaamd6ty6vaynv3vl.pop-es-cf.dash.pv-cdn.net      7         1      0.0041           0     sni
+  prime                                      m.media-amazon.com     31         4      0.0021           1 dns,sni
+ roblox                                           t6.rbxcdn.com     68         6      0.0259           0 dns,sni
+ roblox                                           t1.rbxcdn.com     57         5      0.0255           0 dns,sni
+ roblox                                           t7.rbxcdn.com     60         6      0.0251           0 dns,sni
+ roblox                                           t3.rbxcdn.com     59         6      0.0244           0 dns,sni
+ roblox                                          sc1.rbxcdn.com     76         6      0.0244           0 dns,sni
+ roblox                                           t2.rbxcdn.com     63         6      0.0243           0 dns,sni
+ roblox                                           t0.rbxcdn.com     66         6      0.0235           0 dns,sni
+ roblox                                           t4.rbxcdn.com     48         6      0.0231           0     sni
+ roblox                                          sc7.rbxcdn.com     66         6      0.0210           0 dns,sni
+ roblox                                          sc4.rbxcdn.com     62         6      0.0198           0 dns,sni
+ roblox                                           t5.rbxcdn.com     50         6      0.0194           0 dns,sni
+ roblox                                          sc3.rbxcdn.com     67         6      0.0190           0 dns,sni
+spotify                                        audio-fa.scdn.co     10         5      0.3239           0 dns,sni
+spotify               video-akpcw-cdn-spotify-com.akamaized.net      5         2      0.0520           0 dns,sni
+spotify                         audio-fa-del-574.spotifycdn.com      1         1      0.0468           0     sni
+spotify                                      edgedl.me.gvt1.com      4         1      0.0333           1     dns
+spotify                                               i.scdn.co     71         5      0.0237           0     sni
+spotify                               gew1-spclient.spotify.com    229         6      0.0150           0 dns,sni
+spotify                                 spclient.wg.spotify.com    229         6      0.0082           2 dns,sni
+spotify                           lexicon-assets.spotifycdn.com      1         1      0.0055           0     sni
+spotify                           web-sdk-assets.spotifycdn.com      1         1      0.0023           0     sni
+spotify                     optimizationguide-pa.googleapis.com     46         4      0.0019           0     sni
+spotify                                 api-partner.spotify.com     63         5      0.0018           0 dns,sni
+spotify                           heads-fa-tls13.spotifycdn.com      3         3      0.0013           0     sni
+  teams                            statics.teams.cdn.office.net     19         4      0.0221           0     sni
+  teams                        fa000000122.resources.office.net      2         1      0.0027           0     sni
+  teams                         teams.events.data.microsoft.com     20         6      0.0003           0     sni
+  teams                                     teams.microsoft.com     14         6      0.0001           0 dns,sni
+  teams                        mobile.events.data.microsoft.com      9         2      0.0001           6     sni
+  teams                            teams.nel.measure.office.net      7         3      0.0001           0     sni
+  teams                           v10.events.data.microsoft.com      5         3      0.0001           6     sni
+  teams                                    catalog.gamepass.com     12         3      0.0001           6     sni
+  teams                              ecs.nel.measure.office.net      1         1      0.0000           0     sni
+  teams            firefox-settings-attachments.cdn.mozilla.net     12         1      0.0000           3 dns,sni
+  teams                                          ecs.office.com      4         2      0.0000           4     sni
+  teams           pub-ent-euwe-07-t.trouter.teams.microsoft.com      2         1      0.0000           0     sni
+    web                                      m.media-amazon.com     10         2      0.1045           1 dns,sni
+    web                                           dms.licdn.com      7         2      0.0941           0     sni
+    web                                               owin6g.eu    111         3      0.0526           0     sni
+    web                                         media.licdn.com     14         3      0.0159           0     sni
+    web                               tpc.googlesyndication.com     11         2      0.0141           1     sni
+    web                                       static.bbci.co.uk      2         1      0.0070           0     dns
+    web                                         unagi.amazon.es     16         2      0.0050           0     sni
+    web                                           www.amazon.es      4         1      0.0036           0     sni
+    web                                        static.licdn.com     15         3      0.0028           0 dns,sni
+    web                          securepubads.g.doubleclick.net     16         2      0.0024           0     sni
+    web                              encrypted-tbn0.gstatic.com      6         2      0.0023           0     sni
+    web                                   imasdk.googleapis.com      7         2      0.0023           0     sni
+youtube                         rr6.sn-gqn-h5qs.googlevideo.com      2         1      0.1759           0     dns
+youtube                      rr13---sn-gqn-h5qs.googlevideo.com      4         1      0.1541           0 dns,sni
+youtube                      rr12---sn-gqn-h5qs.googlevideo.com      7         2      0.0686           0 dns,sni
+youtube                       rr1---sn-gqn-h5qs.googlevideo.com     10         2      0.0506           0 dns,sni
+youtube                       rr2---sn-h5qzen7y.googlevideo.com      4         1      0.0489           0 dns,sni
+youtube                       rr1---sn-gqn-cjoz.googlevideo.com      6         3      0.0430           0 dns,sni
+youtube                       rr3---sn-gqn-h5qs.googlevideo.com      4         1      0.0405           0 dns,sni
+youtube                       rr3---sn-gqn-cjoz.googlevideo.com     12         6      0.0323           0 dns,sni
+youtube                       rr8---sn-gqn-h5qs.googlevideo.com      7         1      0.0300           0 dns,sni
+youtube                       rr9---sn-gqn-h5qs.googlevideo.com      6         2      0.0277           0 dns,sni
+youtube                       rr2---sn-gqn-cjoz.googlevideo.com      4         2      0.0222           0 dns,sni
+youtube                         rr2.sn-h5qzen7y.googlevideo.com      1         1      0.0213           0     dns
