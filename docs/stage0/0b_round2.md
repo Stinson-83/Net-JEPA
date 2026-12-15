@@ -24,6 +24,16 @@ The single-feature give-away (the 40 B vs 60 B minimum size) mostly goes away. *
 does not:** it stays at 0.99 with the link layer fixed. The acceptance test still fails, so 5G stays
 exploratory and in separate tables (rule 5) until the probe can be re-run on raw 5G pcaps (DataPort).
 
+**5G note (added in round 3):**
+- **Re-segmentation is a new artefact.** It splits a PCAPdroid super-segment into MSS pieces that
+  share one timestamp. That is why the 5G share of flows with a zero gap goes from 0.000 (v1) to
+  0.229 after re-segmentation: the zero gaps were made by the fix, not observed.
+- **A high source probe is expected regardless of fidelity.** Desktop VLC (Linux / Windows
+  browsers and apps on wired Ethernet / PPPoE) and Android 5G (mobile apps over a cellular link)
+  differ in OS stacks, app builds and access network. So even a perfect fidelity fix would leave
+  the source probe well above chance, and the probe alone cannot be the acceptance test for 5G.
+  A fair test needs the same apps on both sides, or raw pcaps to compare at the packet level.
+
 ## 2. Timestamp resolution
 Native resolutions:
 - VLC Linux captures: 1 µs.

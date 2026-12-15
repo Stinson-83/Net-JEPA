@@ -1,0 +1,76 @@
+# commit c94b4861
+# command: PYTHONPATH=src .venv/bin/python scripts/stage0/label_outcomes.py data/processed_v2/s1_vlc_c94b4861
+share of each app's BYTES by outcome (single-app captures):
+outcome  background  own_class  uncertain_mismatch  uncertain_named  uncertain_shared  uncertain_unnamed
+app                                                                                                     
+netflix       0.030      0.894                 0.0            0.000             0.000              0.077
+prime         0.001      0.854                 0.0            0.102             0.002              0.041
+roblox        0.476      0.288                 0.0            0.000             0.000              0.236
+spotify       0.099      0.475                 0.0            0.001             0.000              0.425
+teams         0.023      0.773                 0.0            0.003             0.000              0.200
+web           0.009      0.177                 0.0            0.036             0.129              0.650
+youtube       0.005      0.864                 0.0            0.001             0.000              0.130
+
+FLOWS by outcome:
+outcome  background  own_class  uncertain_mismatch  uncertain_named  uncertain_shared  uncertain_unnamed
+app                                                                                                     
+netflix        2757       1245                   0               18                 3                447
+prime          1657        185                   0               68                39                178
+roblox         4985         36                   0               36                18                477
+spotify        2987         26                   4               40                 9                436
+teams           955        134                   3               53                 6                248
+web            2812        250                   0              643               359                582
+youtube        2145         81                  11              169               107                302
+
+own-class bytes by label source:
+label_source    dns  dns_conn  ip_range    sni  sni_conn
+app                                                     
+netflix       0.049     0.010       0.0  0.591     0.350
+prime         0.053     0.065       0.0  0.500     0.383
+roblox        0.000     0.000       1.0  0.000     0.000
+spotify       0.095     0.013       0.0  0.493     0.399
+teams         0.000     0.000       1.0  0.000     0.000
+web           0.041     0.000       0.0  0.959     0.000
+youtube       0.648     0.117       0.0  0.214     0.021
+
+real-mixed captures (labelled per flow by own SNI only):
+                                                    flows      bytes
+capture                label_group label                            
+youtube_windows_25m_02 app         video_on_demand      5  189929235
+                                   web_browsing         1       4835
+                       background  Background         140     473870
+                       uncertain   NaN                 34     454363
+
+ambiguity A: other apps' names inside single-app captures (prior mismatch), top 20 by flows:
+                                        flows  bytes
+app     matched_name   matched_pattern              
+youtube www.google.com www.google.com      11  49524
+spotify www.google.com www.google.com       4  38522
+teams   www.google.com www.google.com       3  28636
+
+ambiguity B: captures whose other-app names suggest real mixing (>= 1% of capture bytes):
+  none
+
+ambiguity C: largest unlabelled (uncertain_unnamed) flows per app (share of app bytes):
+    app                  capture  proto  server_port  share
+    web      web_linux_5m_amazon     17          443 0.1948
+    web web_windows_3m_wikipedia      6          443 0.1093
+youtube   youtube_windows_20m_01     17          443 0.1044
+    web    web_windows_5m_amazon     17          443 0.0964
+  teams     teams_windows_20m_02     17        50034 0.0932
+spotify     spotify_linux_30m_02      6          443 0.0707
+spotify   spotify_windows_30m_02      6          443 0.0585
+spotify   spotify_windows_33m_01      6          443 0.0562
+  teams     teams_windows_20m_02     17        50034 0.0550
+  teams     teams_windows_20m_02     17        50034 0.0219
+ roblox    roblox_windows_20m_02     17        53280 0.0177
+ roblox    roblox_windows_20m_02     17        53280 0.0164
+ roblox    roblox_windows_20m_02     17        53280 0.0162
+netflix   netflix_windows_20m_01      6          443 0.0161
+netflix   netflix_windows_20m_01      6          443 0.0124
+  prime       prime_linux_20m_01      6          443 0.0102
+youtube     youtube_linux_20m_02     17          443 0.0092
+netflix   netflix_windows_20m_01      6          443 0.0087
+youtube     youtube_linux_30m_01     17          443 0.0080
+  prime       prime_linux_20m_01     17          443 0.0054
+  prime     prime_windows_20m_01     17          443 0.0051

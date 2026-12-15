@@ -1,0 +1,113 @@
+
+===== web_linux_5m_amazon: 421 flows, 128.2 MB
+                   matched_name name_kind label_group label_source  flows    bytes  share
+                                            uncertain                  95 85027354  0.663
+             m.media-amazon.com       sni   uncertain   sni_shared      4 38393026  0.299
+                unagi.amazon.es       sni   uncertain                  14  1923168  0.015
+                  www.amazon.es       sni   uncertain                   4  1409657  0.011
+images-eu.ssl-images-amazon.com       sni   uncertain                   4   523670  0.004
+                  s1.adform.net       sni   uncertain                   3   218933  0.002
+                  aan.amazon.es       sni   uncertain                   7   136927  0.001
+            unagi-eu.amazon.com       sni   uncertain                  13    74750  0.001
+               aax-eu.amazon.es       sni   uncertain                   6    58974  0.000
+                                           background    port_rule    200    51599  0.000
+  d39x00gckxu2jb.cloudfront.net       sni   uncertain   sni_shared      3    51449  0.000
+       ssum-sec.casalemedia.com       sni   uncertain                   5    48716  0.000
+                   ib.adnxs.com       sni   uncertain                   6    36679  0.000
+            uipglob.semasio.net       sni   uncertain                  12    31539  0.000
+  names containing amazon in handshake meta: {('dns_answer', 'aan.amazon.es'): 6, ('dns_answer', 'aax-eu-retail-direct.amazon-adsystem.com'): 4, ('dns_answer', 'aax-eu.amazon-adsystem.com'): 4, ('dns_answer', 'aax-eu.amazon.es'): 6, ('dns_answer', 'c.media-amazon.com'): 2, ('dns_answer', 'cloudfront-labs.amazonaws.com'): 6, ('dns_answer', 'completion.amazon.com'): 4, ('dns_answer', 'completion.amazon.es'): 12, ('dns_answer', 'data.amazon.es'): 20, ('dns_answer', 'fls-eu.amazon.es'): 146, ('dns_answer', 'images-eu.ssl-images-amazon.com'): 80, ('dns_answer', 'images-na.ssl-images-amazon.com'): 36, ('dns_answer', 'm.media-amazon.com'): 70, ('dns_answer', 'tp.c47710ee9-frontier.media-amazon.com'): 26, ('dns_answer', 'unagi-eu.amazon.com'): 4, ('dns_answer', 'unagi.amazon.es'): 12, ('dns_answer', 'www.amazon.es'): 24, ('quic_sni', 'images-eu.ssl-images-amazon.com'): 2, ('quic_sni', 'images-na.ssl-images-amazon.com'): 2, ('quic_sni', 'm.media-amazon.com'): 2, ('quic_sni', 'www.amazon.es'): 1, ('tls_sni', 'aan.amazon.es'): 14, ('tls_sni', 'aax-eu.amazon-adsystem.com'): 2, ('tls_sni', 'aax-eu.amazon.es'): 12, ('tls_sni', 'data.amazon.es'): 6, ('tls_sni', 'images-eu.ssl-images-amazon.com'): 4, ('tls_sni', 'm.media-amazon.com'): 4, ('tls_sni', 'unagi-eu.amazon.com'): 26, ('tls_sni', 'unagi.amazon.es'): 28, ('tls_sni', 'www.amazon.es'): 6}
+  largest unnamed:
+ proto      server_ip  server_port     start_ts  duration_s    bytes  continuation direction_rule  rel_start
+    17 108.157.88.191          443 1.729547e+09   99.443001 75241099         False           port   3.342142
+    17 108.157.88.191          443 1.729547e+09   41.785238  3560699         False           port   4.252867
+     6 67.220.226.172          443 1.729547e+09  254.547673  1985102         False           port   0.100463
+    17 13.224.110.237          443 1.729547e+09  102.278525  1566490         False           port   0.000000
+
+===== web_windows_5m_amazon: 557 flows, 48.2 MB
+                   matched_name name_kind label_group label_source  flows    bytes  share
+                                            uncertain                  93 44843034  0.929
+             m.media-amazon.com       sni   uncertain   sni_shared      5  1978539  0.041
+               aax-eu.amazon.es       sni   uncertain                   9   228316  0.005
+                   www.bing.com       sni   uncertain                   2   208019  0.004
+                  s1.adform.net       sni   uncertain                   1   129161  0.003
+                  aan.amazon.es       sni   uncertain                   6    97191  0.002
+images-eu.ssl-images-amazon.com       sni   uncertain                   7    93238  0.002
+images-na.ssl-images-amazon.com       sni   uncertain                   3    69461  0.001
+            unagi-eu.amazon.com       sni   uncertain                   2    54055  0.001
+                                           background    port_rule    336    52713  0.001
+  d39x00gckxu2jb.cloudfront.net       sni   uncertain   sni_shared      2    43422  0.001
+     config.teams.microsoft.com       sni   uncertain                   1    36166  0.001
+           cm.g.doubleclick.net       sni   uncertain   sni_shared      4    34902  0.001
+       ssum-sec.casalemedia.com       sni   uncertain                   4    31850  0.001
+  names containing amazon in handshake meta: {('dns_answer', 'aan.amazon.es'): 20, ('dns_answer', 'aax-eu-retail-direct.amazon-adsystem.com'): 8, ('dns_answer', 'aax-eu.amazon-adsystem.com'): 18, ('dns_answer', 'aax-eu.amazon.es'): 20, ('dns_answer', 'adserver-prod-alb-2056226458.eu-central-1.elb.amazonaws.com'): 12, ('dns_answer', 'c.media-amazon.com'): 74, ('dns_answer', 'cdl-lb-1356093980.us-east-1.elb.amazonaws.com'): 4, ('dns_answer', 'cloudfront-labs.amazonaws.com'): 16, ('dns_answer', 'completion.amazon.co.uk'): 6, ('dns_answer', 'completion.amazon.com'): 14, ('dns_answer', 'completion.amazon.es'): 12, ('dns_answer', 'data.amazon.es'): 16, ('dns_answer', 'dcs-public-edge-irl1-150041215.eu-west-1.elb.amazonaws.com'): 64, ('dns_answer', 'edger-edger-1bnzgiwi71hrk-784259727.us-east-2.elb.amazonaws.com'): 12, ('dns_answer', 'edger-edger-ra7qmuyuwxzs-482101627.us-west-2.elb.amazonaws.com'): 12, ('dns_answer', 'fls-eu.amazon.es'): 132, ('dns_answer', 'images-eu.ssl-images-amazon.com'): 130, ('dns_answer', 'images-na.ssl-images-amazon.com'): 32, ('dns_answer', 'm.media-amazon.com'): 68, ('dns_answer', 'media.amazon.map.fastly.net'): 14, ('dns_answer', 'ocsp.r2m02.amazontrust.com'): 4, ('dns_answer', 'unagi-eu.amazon.com'): 26, ('dns_answer', 'unagi.amazon.es'): 28, ('dns_answer', 'www-amazon-es.customer.fastly.net'): 10, ('dns_answer', 'www.amazon.es'): 6, ('quic_sni', 'images-eu.ssl-images-amazon.com'): 3, ('quic_sni', 'images-na.ssl-images-amazon.com'): 2, ('quic_sni', 'm.media-amazon.com'): 3, ('tls_sni', 'aan.amazon.es'): 12, ('tls_sni', 'aax-eu.amazon-adsystem.com'): 4, ('tls_sni', 'aax-eu.amazon.es'): 18, ('tls_sni', 'completion.amazon.es'): 2, ('tls_sni', 'data.amazon.es'): 4, ('tls_sni', 'images-eu.ssl-images-amazon.com'): 8, ('tls_sni', 'images-na.ssl-images-amazon.com'): 2, ('tls_sni', 'm.media-amazon.com'): 4, ('tls_sni', 'unagi-eu.amazon.com'): 4, ('tls_sni', 'unagi.amazon.es'): 4}
+  largest unnamed:
+ proto      server_ip  server_port     start_ts  duration_s    bytes  continuation direction_rule  rel_start
+    17 151.101.133.16          443 1.729542e+09  162.001605 37242631         False           port   2.910604
+     6  52.95.118.176          443 1.729542e+09  299.976600  3352777         False           port   3.680459
+    17 13.224.110.237          443 1.729542e+09  297.259506  2760950         False           port   2.751088
+     6  52.211.165.52          443 1.729542e+09  293.990730   711762         False           port   0.000000
+
+===== web_linux_2m_wikipedia: 29 flows, 9.0 MB
+                 matched_name name_kind label_group label_source  flows   bytes  share
+                                          uncertain                   7 8949148  0.999
+  safebrowsing.googleapis.com       sni  background          sni      1    3521  0.000
+                                         background    port_rule     18    2955  0.000
+         upload.wikimedia.org       sni         app          sni      1    1945  0.000
+           meta.wikimedia.org       sni         app          sni      1    1943  0.000
+connectivity-check.ubuntu.com       dns  background          dns      1     277  0.000
+  names containing wikipedia in handshake meta: {}
+  largest unnamed:
+ proto     server_ip  server_port     start_ts  duration_s   bytes  continuation direction_rule  rel_start
+     6 185.15.58.240          443 1.729548e+09   95.631122 8064358         False           port   6.039576
+     6 185.15.58.224          443 1.729548e+09  117.623349  884106         False           port   3.365839
+    17   192.168.0.1           53 1.729548e+09    0.009260     452         False           port  25.313282
+    17   192.168.0.1           53 1.729548e+09    0.012467     308         False           port 115.308235
+
+===== web_linux_3m_wikipedia: 101 flows, 10.7 MB
+                  matched_name name_kind label_group label_source  flows    bytes  share
+                                           uncertain                  44 10488810  0.984
+              api.snapcraft.io       sni  background          sni      1    86483  0.008
+intake-analytics.wikimedia.org       sni         app          sni      6    32718  0.003
+  contile.services.mozilla.com       sni  background          sni      1    11290  0.001
+   safebrowsing.googleapis.com       sni  background          sni      1     8410  0.001
+          upload.wikimedia.org       sni         app          sni      2     7442  0.001
+            meta.wikimedia.org       sni         app          sni      2     7437  0.001
+                                          background    port_rule     43     7050  0.001
+            maps.wikimedia.org       sni         app          sni      1     5442  0.001
+  names containing wikipedia in handshake meta: {}
+  largest unnamed:
+ proto      server_ip  server_port     start_ts  duration_s   bytes  continuation direction_rule  rel_start
+     6  185.15.58.240          443 1.729547e+09  174.826805 9507773         False           port   2.759399
+     6  185.15.58.224          443 1.729547e+09  175.056470  974123         False           port   2.682173
+    17    192.168.0.1           53 1.729547e+09    0.008864     452         False           port 121.150906
+     6 44.215.234.239          443 1.729547e+09  111.867650     261         False           port  19.772720
+
+===== web_windows_3m_wikipedia: 123 flows, 43.2 MB
+                                matched_name name_kind label_group label_source  flows    bytes  share
+                                                         uncertain                  11 43001051  0.995
+                                                        background    port_rule     94    61959  0.001
+       firefox.settings.services.mozilla.com       sni  background          sni      1    51609  0.001
+                 merino.services.mozilla.com       sni  background          sni      1    13666  0.000
+                contile.services.mozilla.com       sni  background          sni      1    11352  0.000
+         content-signature-2.cdn.mozilla.net       sni  background          sni      1    10094  0.000
+                upload.fp.measure.office.com       sni   uncertain                   1     9289  0.000
+                        r4.res.office365.com       sni   uncertain                   1     7883  0.000
+                       ow1.res.office365.com       sni   uncertain                   1     7877  0.000
+firefox-settings-attachments.cdn.mozilla.net       sni  background          sni      1     6845  0.000
+                    atm-fp-direct.office.com       sni   uncertain                   1     6728  0.000
+                        upload.wikimedia.org       sni         app          sni      1     5641  0.000
+                          meta.wikimedia.org       sni         app          sni      1     5639  0.000
+              intake-analytics.wikimedia.org       sni         app          sni      1     5442  0.000
+  names containing wikipedia in handshake meta: {}
+  largest unnamed:
+ proto       server_ip  server_port     start_ts  duration_s    bytes  continuation direction_rule  rel_start
+     6   185.15.58.240          443 1.729544e+09  132.293008 42204486         False           port  10.429574
+     6   185.15.58.224          443 1.729544e+09  171.148831   795787         False           port   0.000000
+    17 255.255.255.255           67 1.729544e+09   95.736507     2709         False      first_pkt   2.469813
+    17 239.255.255.250         1900 1.729544e+09    0.649465     2102         False      first_pkt  29.541117
+web_linux_5m_amazon 108.157.88.191: flow starts +3.34s, proto 17, long-header pkts 0, TCP SYN in flow False, first 3 pkts dir [1, -1, -1] flags [0, 0, 0] | DNS answers for this IP: [] at +[] | flows to this IP in capture 4
+web_linux_5m_amazon 13.224.110.237: flow starts +0.00s, proto 17, long-header pkts 0, TCP SYN in flow False, first 3 pkts dir [1, 1, -1] flags [0, 0, 0] | DNS answers for this IP: [] at +[] | flows to this IP in capture 4
+web_windows_5m_amazon 151.101.133.16: flow starts +2.91s, proto 17, long-header pkts 0, TCP SYN in flow False, first 3 pkts dir [1, 1, 1] flags [0, 0, 0] | DNS answers for this IP: ['images-na.ssl-images-amazon.com', 'media.amazon.map.fastly.net', 'm.media-amazon.com', 'images-eu.ssl-images-amazon.com'] at +[30.4, 30.4, 30.4] | flows to this IP in capture 10
+web_windows_5m_amazon 13.224.110.237: flow starts +2.75s, proto 17, long-header pkts 0, TCP SYN in flow False, first 3 pkts dir [1, 1, -1] flags [0, 0, 0] | DNS answers for this IP: [] at +[] | flows to this IP in capture 1
+web_linux_2m_wikipedia 185.15.58.240: flow starts +6.04s, proto 6, long-header pkts 0, TCP SYN in flow False, first 3 pkts dir [1, 1, 1] flags [24, 24, 24] | DNS answers for this IP: ['maps.wikimedia.org'] at +[8.7, 8.7] | flows to this IP in capture 2
+web_windows_3m_wikipedia 185.15.58.240: flow starts +10.43s, proto 6, long-header pkts 0, TCP SYN in flow False, first 3 pkts dir [1, 1, 1] flags [24, 24, 24] | DNS answers for this IP: ['upload.wikimedia.org'] at +[75.0, 75.0, 75.0] | flows to this IP in capture 2

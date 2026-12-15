@@ -110,7 +110,8 @@ def labels_for_features(ctx: RunContext, feats: dict, min_conf: str = 'high') ->
     lab = pd.read_parquet(ctx.resolve('flow_labels.parquet')).set_index('flow_id').loc[feats['flow_id']]
     known = set(load_labels(ctx))
     ok = ((lab['label_group'] == 'background')
-          | ((lab['label_group'] == 'app') & ((lab['confidence'] == 'high') | (min_conf == 'low')))).to_numpy()
+          | ((lab['label_group'] == 'app') & (lab['confidence'].map({'low': 0, 'medium': 1, 'high': 2}).fillna(-1)
+                                                >= {'low': 0, 'medium': 1, 'high': 2}[min_conf]))).to_numpy()
     ok = ok & lab['label'].isin(known).to_numpy()
     out = {k: v[ok] for k, v in feats.items()}
     out['label'] = lab['label'].to_numpy()[ok]

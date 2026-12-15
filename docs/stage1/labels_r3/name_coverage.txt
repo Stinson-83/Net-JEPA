@@ -1,0 +1,16 @@
+s0r2_vlc_8dcef268                                flow_share  byte_share
+own SNI                             0.586       0.310
+own SNI + same-connection SNI       0.586       0.310
+any name (SNI, DNS, *_conn)         0.652       0.681
+Teams flows on port 50034:                           flows      bytes
+label_group label_source                  
+app         ip_range         14   74621179
+uncertain                     4  161366235
+s1_vlc_c94b4861                                flow_share  byte_share
+own SNI                             0.586       0.310
+own SNI + same-connection SNI       0.728       0.421
+any name (SNI, DNS, *_conn)         0.799       0.850
+Teams flows on port 50034:                           flows      bytes
+label_group label_source                  
+app         ip_range         14   74621179
+uncertain                     4  161366235

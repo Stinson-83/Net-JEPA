@@ -43,5 +43,36 @@ Host-JEPA vs mean-of-past-z / nearest-past-z / context kNN vote.
 Everything else, including all 5G tables, label-efficiency curves, transfer and real-mixed
 captures.
 
+## Robustness check (added 2026-12-15, see change log)
+Next to the frozen-fold bootstrap, every primary comparison is also run with repeated grouped
+3-fold cross-validation over 5 split seeds (StratifiedGroupKFold on the same groups and strata,
+seeds 0–4) and tested with the Nadeau–Bengio corrected resampled t-test (k = 3, r = 5,
+df = 14). **The frozen-fold bootstrap resamples test groups only, so it ignores the variance
+that comes from which captures were in the training set**. The corrected test includes it. Both
+are reported. The frozen-fold bootstrap with Holm stays the primary test.
+
+## Label floor (added 2026-12-15, see change log)
+An app unit with fewer than **30 labelled flows** (label_group app, confidence ≥ medium) in the
+training part of some frozen fold is reported, but excluded from primary macro-F1. On the
+round-3 labels (`docs/stage1/labels_r3/label_counts.txt`) this excludes **VLC|roblox** (0 / 29 /
+29) and **VLC|spotify** (13 / 7 / 15), so metaverse and audio streaming are not in the primary
+network-level table.
+
 ## Change log
 - 2026-12-15: registered.
+- 2026-12-15 (round 3, before any model was trained): **label floor** added. Reason: label scarcity
+  found in the per-fold labelled-flow counts.
+- 2026-12-15 (round 3, before any model was trained): **robustness check** added (repeated grouped
+  3-fold CV over 5 split seeds, Nadeau–Bengio corrected test). Reason: the frozen-fold bootstrap
+  ignores training-set variance.
+- 2026-12-15 (round 3, before any model was trained):
+  - **CG / 5G data:** CG (Kaggle, account needed) and 5G (DataPort) exist here only as v1 per-flow
+    rows (first-N sizes, gaps, directions), with no pcaps. So the network-level table is **VLC
+    through the v2 pipeline**.
+  - **CG is reported in an added table:** GBDT and kNN only, on v1-format features for VLC and CG
+    alike. It is not primary, because cloud gaming comes from CG alone, so a source fingerprint
+    is enough to score it.
+  - **Evaluation set:** flows with label_group app and confidence ≥ medium. Medium is the
+    address-range labels; without it Teams and Roblox have no labelled flows. Background flows are
+    not a class in the primary table.
+

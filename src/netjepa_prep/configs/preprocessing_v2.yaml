@@ -149,11 +149,14 @@ step6:
 # ── Step 7: assembly ────────────────────────────────────────────────────────
 step7:
   split: {train: 0.60, val: 0.15, test: 0.25, seeds: [0, 1, 2]}
-  split_method: sgkf              # sgkf (StratifiedGroupKFold) | per_class
+  split_method: sgkf              # sgkf (StratifiedGroupKFold) | per_class | frozen (data/folds/folds.json;
+                                  # 'seeds' are then the outer fold ids 0, 1, 2)
+  folds_path: null                # frozen only; null = data/folds/folds.json
+  background_in_pools: true       # false: finetune / val / test hold app-labelled flows only
   balance_source: true            # stratify on class|source when every stratum is big enough
   pretrain_min_pkts: 8
   length_buckets: [8, 32, 64]
-  finetune_min_confidence: high   # high | low
+  finetune_min_confidence: high   # high | medium (adds address-range labels) | low
   eval_min_confidence: high       # confidence required of app flows in val / test
   label_fractions: [0.10, 0.25, 0.50]
   background_label: Background

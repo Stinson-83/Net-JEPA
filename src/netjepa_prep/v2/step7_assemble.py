@@ -84,8 +84,28 @@ def _split_ok(caps: pd.DataFrame, split: dict) -> bool:
     return True
 
 
+def capture_key(caps: pd.DataFrame) -> pd.Series:
+    """'<source>:<file stem>', the key of data/folds/folds.json."""
+    from pathlib import Path
+    return caps['source'].astype(str) + ':' + caps['path'].map(lambda p: Path(p).stem)
+
+
+def frozen_split(caps: pd.DataFrame, fold: int, path=None) -> dict:
+    """train / val / test of one outer fold of the frozen folds; captures outside the 3-fold
+    split (small units, or not in the folds file) are 'unused'."""
+    from .folds import DEFAULT_FOLDS, load_folds
+    F = load_folds(path or DEFAULT_FOLDS)
+    part = {}
+    for name in ('train', 'val', 'test'):
+        part.update({k: name for k in F['folds'][fold][name]})
+    keys = capture_key(caps)
+    return {cid: part.get(k, 'unused') for cid, k in zip(caps['capture_id'], keys)}
+
+
 def split_captures(caps: pd.DataFrame, cfg7: dict, seed: int, log=None) -> dict:
     sp = cfg7['split']
+    if cfg7['split_method'] == 'frozen':
+        return frozen_split(caps, seed, cfg7.get('folds_path'))
     if cfg7['split_method'] == 'sgkf':
         split = _sgkf_split(caps, sp, seed, cfg7['balance_source'])
         if split is not None and _split_ok(caps, split):
@@ -167,8 +187,12 @@ def run(ctx: RunContext) -> None:
     table['length_bucket'] = _bucket(table['n_data_pkts'].to_numpy(), cfg7['length_buckets'])
 
     is_app, is_bg = table['label_group'] == 'app', table['label_group'] == 'background'
-    ft_ok = is_app & ((table['confidence'] == 'high') | (cfg7['finetune_min_confidence'] == 'low'))
-    ev_ok = is_app & ((table['confidence'] == 'high') | (cfg7['eval_min_confidence'] == 'low'))
+    rank = {'low': 0, 'medium': 1, 'high': 2}
+    conf = table['confidence'].map(rank).fillna(-1)
+    ft_ok = is_app & (conf >= rank[cfg7['finetune_min_confidence']])
+    ev_ok = is_app & (conf >= rank[cfg7['eval_min_confidence']])
+    if not cfg7.get('background_in_pools', True):     # app classes only in finetune / val / test
+        is_bg = pd.Series(False, index=table.index)
 
     splits = {'seeds': {}, 'loso': leave_one_source_out(caps)}
     stats_md = ['# Dataset statistics (preprocessing v2)', '',

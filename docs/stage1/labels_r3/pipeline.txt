@@ -1,0 +1,7 @@
+18:35:10 | WARNING | step1: source cloud_gaming: data/raw/CG_raw not found — skipped
+18:35:10 | WARNING | step1: source fiveg: data/raw/5G_Traffic_Datasets not found — skipped
+18:35:26 | INFO    | step1: 58 files, 58 with pcaps, 0 duplicate(s)
+18:36:21 | INFO    | step2: 58 captures, 25189627 packets, 11707 SNI events, 69811 DNS answers
+18:36:30 | INFO    | step3: 58 captures cleaned; mean rates by source:
+18:36:36 | INFO    | step4: 24691 flows from 58 captures (0 packets left unassigned)
+18:36:37 | INFO    | step5: 24691 flows -> {"background": 18438, "uncertain": 4290, "app": 1963}

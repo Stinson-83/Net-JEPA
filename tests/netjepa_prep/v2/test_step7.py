@@ -90,3 +90,23 @@ def test_stats_and_store(run7):
     store = FeatureStore(run7.ctx)
     some = store.index['flow_id'].iloc[[5, 1, 9]].tolist()
     assert store.load(some)['flow_id'].tolist() == some
+
+
+def test_frozen_split_maps_capture_keys_to_fold_parts(tmp_path):
+    import json
+    import pandas as pd
+    from netjepa_prep.v2.folds import make_folds, save_folds
+    from netjepa_prep.v2.step7_assemble import frozen_split
+    keys = [f's:c{i}' for i in range(15)]
+    caps = pd.DataFrame({'capture_key': keys, 'source': 's', 'app': ['a', 'b', 'c'] * 5,
+                         'traffic_class': ['a', 'b', 'c'] * 5, 'group': keys})
+    path = tmp_path / 'folds.json'
+    save_folds(make_folds(caps, seed=0), path)
+    F = json.loads(path.read_text())
+    v2caps = pd.DataFrame({'capture_id': [f'id{i}' for i in range(16)], 'source': 's',
+                           'path': [f'/x/c{i}.pcap' for i in range(16)]})
+    for k in range(3):
+        sp = frozen_split(v2caps, k, path)
+        assert sp['id15'] == 'unused'                                    # not in the folds file
+        assert {f'id{i}' for i in range(15) if sp[f'id{i}'] == 'test'} == \
+               {f'id{c[3:]}' for c in F['folds'][k]['test']}
