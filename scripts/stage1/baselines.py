@@ -3,10 +3,16 @@
 Methods (all on the same folds; GBDT and Net-JEPA v1 on model seeds 0, 1, 2; kNN is deterministic):
   gbdt        no-context GBDT on per-flow statistics: Step 6 S (19) + H (26). HistGradientBoosting,
               max_iter 300, learning_rate 0.1, class_weight balanced. Fixed before any result.
+  gbdt_p      the same GBDT with the host features P (5) appended to S + H (Stage 2 item 1b).
   knn         kNN, L1 (manhattan), k = 5, on the raw first N = 32 packets of Step 6 X:
               size (IP length / 1500), direction, inter-arrival channel. Fixed before any result.
-  netjepa_v1  the v1 Net-JEPA model through the v2 adapter (scripts/stage1/run_netjepa_v1.sh):
-              its cosine-kNN read-out predictions on the test pool.
+  netjepa_v1  the v1 Net-JEPA model through the v2 adapter (scripts/stage1/run_netjepa_v1*.sh):
+              its cosine-kNN read-out predictions on the test pool. Context input S, H, P (+ burst).
+  netjepa_v1_noP  the same model with P left out of the context input (--no-host-context).
+
+Also reported: per-app (unit) test flow counts and recall (apps share classes, so per-app
+precision / F1 is not defined; the class F1 table gives the class level), and a group-weighted
+macro-F1 where every flow counts 1 / (flows of its test group), so each test group weighs the same.
 
 Training set: the fold's finetune pool (app-labelled flows, confidence >= medium, all classes).
 Primary macro-F1: test flows of app units that pass the label floor (>= 30 labelled training flows
@@ -48,6 +54,10 @@ X_RAW = [0, 1, 2]                    # size, dir, iat
 
 def stats(d):
     return np.hstack([d['S'], d['H']])
+
+
+def stats_p(d):
+    return np.hstack([d['S'], d['H'], d['P']])
 
 
 def raw(d):
@@ -105,9 +115,10 @@ def main(run: Path) -> None:
     man['key'] = capture_key(man)
     key_of = dict(zip(man.capture_id, man.key))
     unit_of = {k: f"{m['source']}|{m['app']}" for k, m in F['meta'].items()}
-    nj_dir = run / 'stage1' / 'netjepa_v1'
+    nj_dirs = {'netjepa_v1': run / 'stage1' / 'netjepa_v1', 'netjepa_v1_noP': run / 'stage1' / 'netjepa_v1_noP'}
 
-    rows, reps, train_counts = [], {'stats': [], 'raw': [], 'netjepa': []}, {}
+    rows, train_counts = [], {}
+    reps = {'stats': [], 'stats_p': [], 'raw': [], 'netjepa_v1': [], 'netjepa_v1_noP': []}
     for k in range(3):
         tr, te = load_pool(ctx, k, 'finetune', store), load_pool(ctx, k, 'test', store)
         tr_unit = pd.Series([unit_of[key_of[c]] for c in tr['capture_id']])
@@ -119,23 +130,28 @@ def main(run: Path) -> None:
         for s in SEEDS:
             clf = HGB(max_iter=300, learning_rate=0.1, class_weight='balanced', random_state=s)
             rows.append(base.assign(method='gbdt', seed=s, pred=clf.fit(stats(tr), tr['label']).predict(stats(te))))
+            clf = HGB(max_iter=300, learning_rate=0.1, class_weight='balanced', random_state=s)
+            rows.append(base.assign(method='gbdt_p', seed=s,
+                                    pred=clf.fit(stats_p(tr), tr['label']).predict(stats_p(te))))
         lab = np.unique(tr['label'])                     # integer codes (sklearn kNN fails on str labels)
         knn = KNeighborsClassifier(K, metric='manhattan').fit(raw(tr), np.searchsorted(lab, tr['label']))
         p = lab[knn.predict(raw(te))]
         for s in SEEDS:
             rows.append(base.assign(method='knn', seed=s, pred=p))
-        reps['stats'].append((base, stats(te))); reps['raw'].append((base, raw(te)))
-        for s in SEEDS:
-            f = nj_dir / f'f{k}_s{s}' / 'test_predictions.npz'
-            if not f.exists():
-                continue
-            z = np.load(f, allow_pickle=True)
-            cl = list(z['classes'])
-            nj = pd.DataFrame({'flow_id': z['flow_id'], 'pred': [cl[i] for i in z['pred']]})
-            rows.append(base.merge(nj, on='flow_id').assign(method='netjepa_v1', seed=s))
-            if s == 0:
-                emb = pd.DataFrame(z['emb']).assign(flow_id=z['flow_id']).set_index('flow_id').loc[base.flow_id]
-                reps['netjepa'].append((base, emb.to_numpy()))
+        reps['stats'].append((base, stats(te))); reps['stats_p'].append((base, stats_p(te)))
+        reps['raw'].append((base, raw(te)))
+        for name, nj_dir in nj_dirs.items():
+            for s in SEEDS:
+                f = nj_dir / f'f{k}_s{s}' / 'test_predictions.npz'
+                if not f.exists():
+                    continue
+                z = np.load(f, allow_pickle=True)
+                cl = list(z['classes'])
+                nj = pd.DataFrame({'flow_id': z['flow_id'], 'pred': [cl[i] for i in z['pred']]})
+                rows.append(base.merge(nj, on='flow_id').assign(method=name, seed=s))
+                if s == 0:
+                    emb = pd.DataFrame(z['emb']).assign(flow_id=z['flow_id']).set_index('flow_id').loc[base.flow_id]
+                    reps[name].append((base, emb.to_numpy()))
     df = pd.concat(rows, ignore_index=True)
 
     units = sorted(set(unit_of[key_of[c]] for c in man.capture_id if key_of[c] in unit_of
@@ -145,16 +161,17 @@ def main(run: Path) -> None:
     prim = df[~df.unit.isin(excluded)]
     classes = sorted(prim.y.unique())
     ex_classes = sorted(set(df[df.unit.isin(excluded)].y.unique()) - set(classes))
-    methods = [m for m in ('gbdt', 'knn', 'netjepa_v1') if m in set(df.method)]
-    n_nj = df[df.method == 'netjepa_v1'].groupby(['fold', 'seed']).ngroups
+    methods = [m for m in ('gbdt', 'gbdt_p', 'knn', 'netjepa_v1', 'netjepa_v1_noP') if m in set(df.method)]
+    n_nj = {n: df[df.method == n].groupby(['fold', 'seed']).ngroups for n in nj_dirs}
     pd.set_option('display.width', 250)
     print(f'run {run.name}; folds sha {open("data/folds/folds.json.sha256").read().split()[0][:12]}; '
-          f'Net-JEPA v1 runs found: {n_nj}/9')
+          f'Net-JEPA runs found: ' + ', '.join(f'{n} {c}/9' for n, c in n_nj.items()))
     print(f'labelled training flows per unit and fold:\n{tc.to_string()}')
     print(f'excluded by the floor ({FLOOR}): {excluded}; primary classes {classes}; '
           f'test flows in primary set {len(prim[(prim.method == "gbdt") & (prim.seed == 0)])}')
 
     boot = bootstrap_groups({m: prim[prim.method == m] for m in methods}, classes)
+    boot_gw = bootstrap_groups({m: prim[prim.method == m] for m in methods}, classes, weighted=True)
     summary, perclass, spread = [], {}, {}
     gs = {m: group_scores(prim[prim.method == m]) for m in methods}
     for m in methods:
@@ -165,7 +182,9 @@ def main(run: Path) -> None:
         perclass[m] = {c: np.mean([per_class_f1(ds.y, ds.pred, classes)[c] for _, ds in d.groupby('seed')])
                        for c in classes}
         pt, lo, hi = boot[m]
+        gpt, glo, ghi = boot_gw[m]
         summary.append(dict(method=m, macro_f1=round(pt, 3), ci95=f'[{lo:.3f}, {hi:.3f}]',
+                            macro_f1_gw=round(gpt, 3), ci95_gw=f'[{glo:.3f}, {ghi:.3f}]',
                             fold0=round(fold_f1[0], 3), fold1=round(fold_f1[1], 3), fold2=round(fold_f1[2], 3),
                             fold_sd=round(float(np.std(fold_f1, ddof=1)), 3),
                             seed_sd=round(float(np.std(seed_f1, ddof=1)) if len(seed_f1) > 1 else 0.0, 3),
@@ -173,7 +192,8 @@ def main(run: Path) -> None:
     S = pd.DataFrame(summary).set_index('method')
 
     probe = {}
-    for name, metric in (('stats', 'hgb'), ('raw', 'manhattan'), ('netjepa', 'cosine')):
+    for name, metric in (('stats', 'hgb'), ('stats_p', 'hgb'), ('raw', 'manhattan'),
+                         ('netjepa_v1', 'cosine'), ('netjepa_v1_noP', 'cosine')):
         if not reps[name]:
             continue
         cp = [capture_probe(R, b.y.to_numpy(), b.capture_id.to_numpy(), metric) for b, R in reps[name]]
@@ -182,16 +202,27 @@ def main(run: Path) -> None:
         probe[name] = dict(capture_probe=round(np.nanmean([c[0] for c in cp]), 3),
                            capture_chance=round(np.nanmean([c[1] for c in cp]), 3),
                            os_probe=round(op[0], 3), os_probe_classes=op[1], source_probe='n/a (one source)')
-    rep_of = {'gbdt': 'stats', 'knn': 'raw', 'netjepa_v1': 'netjepa'}
+    rep_of = {'gbdt': 'stats', 'gbdt_p': 'stats_p', 'knn': 'raw', 'netjepa_v1': 'netjepa_v1',
+              'netjepa_v1_noP': 'netjepa_v1_noP'}
     for col in ('source_probe', 'os_probe', 'capture_probe', 'capture_chance'):
         S[col] = [probe.get(rep_of[m], {}).get(col, np.nan) for m in S.index]
     print('\n## Network-level table (VLC, v2 pipeline), primary set\n'); print(S.to_string())
     print('\n## Per-class F1 (primary classes), mean over seeds\n')
     print(pd.DataFrame(perclass).T.round(3).to_string())
+    print('\n## Per-app test flows and recall (all units; primary units first), mean over seeds\n')
+    one = df[(df.method == methods[0]) & (df.seed == df.seed.min())]
+    app = one.groupby(['unit', 'y']).agg(test_flows=('flow_id', 'size'), test_groups=('group', 'nunique'))
+    app['share_of_class'] = (app.test_flows / app.groupby('y').test_flows.transform('sum')).round(3)
+    for m in methods:
+        d = df[df.method == m]
+        app[m] = d.assign(ok=d.y == d.pred).groupby(['seed', 'unit', 'y']).ok.mean().groupby(['unit', 'y']).mean()
+    app['primary'] = [u not in excluded for u, _ in app.index]
+    app = app.reset_index().sort_values(['primary', 'y', 'unit'], ascending=[False, True, True])
+    print(app.round(3).to_string(index=False))
     print('\n## Paired differences in macro-F1, bootstrap over test groups (descriptive; not the pre-registered tests)\n')
     for kname, v in boot.items():
         if ' - ' in kname:
-            print(f'  {kname:22s} {v[0]:+.3f}  95% CI [{v[1]:+.3f}, {v[2]:+.3f}]')
+            print(f'  {kname:28s} {v[0]:+.3f}  95% CI [{v[1]:+.3f}, {v[2]:+.3f}]')
     print('\n## Per-group spread (for the power analysis; per-group score = accuracy of the group\'s flows)\n')
     for m in methods:
         print(f'  {m:12s} per-group score mean {gs[m].mean():.3f}, SD {gs[m].std(ddof=1):.3f} (n {len(gs[m])})')
@@ -211,7 +242,12 @@ def main(run: Path) -> None:
         print(f'  {m:12s} ' + '  '.join(f'{c} F1 {v:.3f}' for c, v in f1s.items()) + f'  | accuracy on their flows {acc:.3f}')
     print('\n## Probes\n'); print(pd.DataFrame(probe).T.to_string())
     out = run / 'stage1' / 'baselines_predictions.parquet'
+    out.parent.mkdir(exist_ok=True)
     df.to_parquet(out, index=False)
+    print('\n## Paired differences, group-weighted macro-F1 (descriptive)\n')
+    for kname, v in boot_gw.items():
+        if ' - ' in kname:
+            print(f'  {kname:28s} {v[0]:+.3f}  95% CI [{v[1]:+.3f}, {v[2]:+.3f}]')
     print('\n' + json.dumps({'summary': S.reset_index().to_dict('records'), 'pair_group_sd': pair_sd,
                              'excluded': excluded, 'classes': classes}, default=float))
 

@@ -30,24 +30,27 @@ def macro_f1(y, pred, classes) -> float:
     return float(np.mean(list(per_class_f1(y, pred, classes).values())))
 
 
-def group_counts(df: pd.DataFrame, classes) -> tuple[list, np.ndarray]:
-    """groups, counts[g, class, (tp, fp, fn)]."""
+def group_counts(df: pd.DataFrame, classes, weighted: bool = False) -> tuple[list, np.ndarray]:
+    """groups, counts[g, class, (tp, fp, fn)]. ``weighted``: every flow counts 1 / (flows of its
+    group), so each test group carries the same total weight (group-weighted F1)."""
     groups = sorted(df['group'].unique())
     gi = {g: i for i, g in enumerate(groups)}
     cnt = np.zeros((len(groups), len(classes), 3))
     g = df['group'].map(gi).to_numpy()
+    w = 1.0 / np.bincount(g, minlength=len(groups))[g] if weighted else np.ones(len(g))
     y, p = df['y'].to_numpy(), df['pred'].to_numpy()
     for j, c in enumerate(classes):
-        np.add.at(cnt[:, j, 0], g, (y == c) & (p == c))
-        np.add.at(cnt[:, j, 1], g, (y != c) & (p == c))
-        np.add.at(cnt[:, j, 2], g, (y == c) & (p != c))
+        np.add.at(cnt[:, j, 0], g, w * ((y == c) & (p == c)))
+        np.add.at(cnt[:, j, 1], g, w * ((y != c) & (p == c)))
+        np.add.at(cnt[:, j, 2], g, w * ((y == c) & (p != c)))
     return groups, cnt
 
 
-def bootstrap_groups(dfs: dict, classes, n_boot: int = 2000, seed: int = 0) -> dict:
+def bootstrap_groups(dfs: dict, classes, n_boot: int = 2000, seed: int = 0, weighted: bool = False) -> dict:
     """``dfs``: {name: frame of one method, all seeds}. Macro-F1 (mean over seeds) for each
     method and every paired difference, resampling test groups (the same resample for every
-    method and seed). Returns {name: (point, lo, hi)} and {'a - b': (point, lo, hi)}."""
+    method and seed). Returns {name: (point, lo, hi)} and {'a - b': (point, lo, hi)}.
+    ``weighted``: group-weighted counts (see group_counts)."""
     names = list(dfs)
     allg = sorted(set().union(*[set(d['group']) for d in dfs.values()]))
     gi = {g: i for i, g in enumerate(allg)}
@@ -55,7 +58,7 @@ def bootstrap_groups(dfs: dict, classes, n_boot: int = 2000, seed: int = 0) -> d
     for n, d in dfs.items():
         per_seed = []
         for _, ds in d.groupby('seed'):
-            groups, cnt = group_counts(ds, classes)
+            groups, cnt = group_counts(ds, classes, weighted)
             full = np.zeros((len(allg), len(classes), 3))
             full[[gi[g] for g in groups]] = cnt
             per_seed.append(full)

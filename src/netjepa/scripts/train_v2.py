@@ -139,6 +139,7 @@ def phase3(model, args, cfg, device) -> dict:
     knn = KNeighborsClassifier(n_neighbors=tr['knn_k'], metric='cosine').fit(x_tr, y_tr)
     classes = sets['finetune'].classes
     results = {'label_mode': args.label_mode, 'seed': args.seed, 'model_seed': args.model_seed,
+               'host_context': not args.no_host_context,
                'classes': classes, 'n_train': int(len(y_tr))}
     for p in ('val', 'test'):
         x, y = embed(model, sets[p], tr, device)
@@ -175,6 +176,8 @@ def main() -> None:
     ap.add_argument('--no-pretrain', action='store_true', help='ablation: skip phase 1')
     ap.add_argument('--num-workers', type=int, default=None, help='override training.num_workers')
     ap.add_argument('--threads', type=int, default=None, help='torch CPU threads')
+    ap.add_argument('--no-host-context', action='store_true',
+                    help='ablation: leave the host features P out of the context input')
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
@@ -190,7 +193,8 @@ def main() -> None:
     device = torch.device(args.device if args.device != 'cuda' or torch.cuda.is_available() else 'cpu')
     from netjepa_prep.v2.config import RunContext
     shapes = json.loads(RunContext.open(args.run_dir).resolve('feature_schema.json').read_text())['shapes']
-    model = NetJEPAV2(shapes, cfg['adapter']['burst_encoder'], cfg['adapter']['burst_dim'], **cfg['model']).to(device)
+    model = NetJEPAV2(shapes, cfg['adapter']['burst_encoder'], cfg['adapter']['burst_dim'],
+                      use_host_context=not args.no_host_context, **cfg['model']).to(device)
     ckpt = Path(args.ckpt_dir)
 
     def load(name: str) -> None:

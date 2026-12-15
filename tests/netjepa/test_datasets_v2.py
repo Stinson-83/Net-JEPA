@@ -53,3 +53,16 @@ def test_adapter_runs_model_on_v2_batches(run_dir):
         model.eval()
         emb = model.forward_downstream(batch)
         assert emb.shape == (4, 128) and torch.isfinite(emb).all()
+
+
+def test_adapter_without_host_context_ignores_P(run_dir):
+    from torch.utils.data import DataLoader
+    from netjepa.adapters.v2 import NetJEPAV2
+    from netjepa.datasets.v2 import FlowDatasetV2
+    ds = FlowDatasetV2(run_dir, 0, 'pretrain')
+    batch = next(iter(DataLoader(ds, batch_size=4)))
+    torch.manual_seed(0)
+    model = NetJEPAV2(ds.shapes, burst_encoder='mlp', use_host_context=False).eval()
+    assert model.core.flow_ctx_dim == 82 - 5
+    other = dict(batch, P=torch.randn_like(batch['P']) * 100)
+    assert torch.equal(model.forward_downstream(batch), model.forward_downstream(other))

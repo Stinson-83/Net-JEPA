@@ -3,7 +3,8 @@
   * temporal encoder input: X (15 per packet instead of 9), X_mask as the
     key-padding mask;
   * context encoder input: concat(S, H, P [, burst embedding]) instead
-    of the original 15-d flow context;
+    of the original 15-d flow context; with ``use_host_context=False`` P is left out
+    (no host features at all);
   * B is encoded by a small MLP or a 1-layer Transformer (masked mean pooled)
     and appended to the context — config ``burst_encoder: none | mlp | transformer``.
 
@@ -42,14 +43,17 @@ class NetJEPAV2(nn.Module):
     """NetJEPA + the v2 context adapter. Every method takes a batch dict
     from ``FlowDatasetV2`` (already on the right device)."""
 
-    def __init__(self, shapes: dict, burst_encoder: str = 'mlp', burst_dim: int = 32, **model_kwargs):
+    def __init__(self, shapes: dict, burst_encoder: str = 'mlp', burst_dim: int = 32,
+                 use_host_context: bool = True, **model_kwargs):
         super().__init__()
         self.burst = None if burst_encoder == 'none' else BurstEncoder(shapes['B'][1], burst_dim, burst_encoder)
-        ctx_dim = shapes['S'][0] + shapes['H'][0] + shapes['P'][0] + (burst_dim if self.burst else 0)
+        self.use_host_context = use_host_context            # False: P (host features) is not an input at all
+        ctx_dim = (shapes['S'][0] + shapes['H'][0] + (shapes['P'][0] if use_host_context else 0)
+                   + (burst_dim if self.burst else 0))
         self.core = NetJEPA(packet_feat_dim=shapes['X'][1], flow_ctx_dim=ctx_dim, **model_kwargs)
 
     def context(self, batch: dict) -> torch.Tensor:
-        parts = [batch['S'], batch['H'], batch['P']]
+        parts = [batch['S'], batch['H']] + ([batch['P']] if self.use_host_context else [])
         if self.burst is not None:
             parts.append(self.burst(batch['B'], batch['B_mask']))
         return torch.cat(parts, dim=-1)
