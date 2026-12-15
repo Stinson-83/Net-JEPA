@@ -34,53 +34,67 @@ def sni_from_client_hello(hs: bytes) -> str | None:
     return None
 
 
-def tls_record_client_hello(data: bytes) -> tuple[bytes | None, bool]:
-    """``(handshake_bytes, need_more)`` for a TCP payload starting with a TLS
-    handshake record holding a ClientHello. A ClientHello spanning several TLS
-    records is not handled (returns ``(None, False)``)."""
-    if len(data) < 9:
-        return None, len(data) >= 1 and data[0] == 0x16
-    if data[0] != 0x16 or data[5] != 0x01:
-        return None, False
-    rec_len = struct.unpack_from('!H', data, 3)[0]
-    hs_len = int.from_bytes(data[6:9], 'big')
-    if hs_len + 4 > rec_len:
-        return None, False
-    if len(data) < 5 + 4 + hs_len:
-        return None, True
-    return data[5: 5 + 4 + hs_len], False
 
 
 class TlsSniExtractor:
-    """Finds the SNI even when the ClientHello spans several TCP segments
-    (post-quantum key shares make that common). In-order segments only."""
+    """Finds the SNI even when the ClientHello spans several TCP segments (post-quantum key
+    shares make that common) or several TLS records. Segments are buffered by sequence
+    number, so duplicated (VLC doubling), retransmitted and out-of-order segments are fine."""
 
-    def __init__(self, max_bytes: int = 16384, max_pending: int = 4096):
+    def __init__(self, max_bytes: int = 16384, max_pending: int = 4096, max_segments: int = 64):
         self.max_bytes = max_bytes
         self.max_pending = max_pending
-        self._pending: dict[tuple, list] = {}            # key -> [next_seq, bytearray]
+        self.max_segments = max_segments
+        self._pending: dict[tuple, list] = {}            # key -> [base_seq, {rel_offset: bytes}]
+
+    @staticmethod
+    def _stream(segs: dict) -> bytes:
+        out = bytearray()
+        for off in sorted(segs):
+            if off > len(out):
+                break
+            out += segs[off][len(out) - off:]
+        return bytes(out)
 
     def feed(self, key: tuple, seq: int, payload: bytes, is_ch: bool) -> str | None:
         pend = self._pending.get(key)
-        if pend is not None:
-            if seq != pend[0]:
+        if pend is None:
+            if not is_ch:
                 return None
-            pend[1] += payload
-            pend[0] = (seq + len(payload)) & 0xFFFFFFFF
-            data = bytes(pend[1])
-        elif is_ch:
-            data = payload
-        else:
+            if len(self._pending) >= self.max_pending:
+                self._pending.pop(next(iter(self._pending)))
+            pend = self._pending[key] = [seq, {}]
+        off = (seq - pend[0]) & 0xFFFFFFFF
+        if off >= self.max_bytes:                       # before the ClientHello, or far past it
             return None
-        hs, need_more = tls_record_client_hello(data)
-        if need_more and len(data) < self.max_bytes:
-            if pend is None:
-                if len(self._pending) >= self.max_pending:
-                    self._pending.pop(next(iter(self._pending)))
-                self._pending[key] = [(seq + len(payload)) & 0xFFFFFFFF, bytearray(payload)]
+        if len(payload) > len(pend[1].get(off, b'')):
+            pend[1][off] = payload
+        hs, need_more = client_hello_from_records(self._stream(pend[1]))
+        if need_more and len(pend[1]) < self.max_segments:
             return None
         self._pending.pop(key, None)
         return sni_from_client_hello(hs) if hs else None
+
+
+def client_hello_from_records(data: bytes) -> tuple[bytes | None, bool]:
+    """``(handshake_bytes, need_more)`` for a byte stream of TLS records carrying a ClientHello,
+    which may be fragmented over several handshake records."""
+    hs, p = bytearray(), 0
+    while p + 5 <= len(data):
+        if data[p] != 0x16:
+            return None, False
+        rec_len = struct.unpack_from('!H', data, p + 3)[0]
+        hs += data[p + 5: p + 5 + rec_len]
+        if len(hs) >= 4:
+            if hs[0] != 0x01:
+                return None, False
+            need = 4 + int.from_bytes(hs[1:4], 'big')
+            if len(hs) >= need:
+                return bytes(hs[:need]), False
+        if p + 5 + rec_len > len(data):
+            return None, True
+        p += 5 + rec_len
+    return None, len(data) < 16384
 
 
 # ── QUIC Initial ───────────────────────────────────────────────────────────
@@ -225,9 +239,13 @@ class QuicSniExtractor:
         if key not in self._conns and len(self._conns) >= self.max_conns:
             self._conns.pop(next(iter(self._conns)))
         st = self._conns.setdefault(key, [0, {}])
-        st[0] += 1
+        new = False
         for off, data in frames:
-            st[1][off] = data
+            if len(data) > len(st[1].get(off, b'')):
+                st[1][off], new = data, True
+        if not new:
+            return None                                  # duplicate Initial (VLC doubling, retransmit)
+        st[0] += 1
         stream, nxt = bytearray(), 0
         for off in sorted(st[1]):
             if off > nxt:

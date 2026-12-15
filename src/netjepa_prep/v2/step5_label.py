@@ -3,14 +3,17 @@
 First rule that fires wins:
   1. background by rule   infrastructure ports, broadcast/multicast/link-local, ICMP/IGMP
   2. SNI match            TLS / QUIC ClientHello server name vs domains.yaml
-  3. DNS match            flow to an IP a DNS answer named shortly before, vs domains.yaml
-                          (not in real-mixed captures: there only a flow's own SNI counts)
+  3. DNS match            the flow's server address equals a DNS answer's address, the answer
+                          precedes the flow and the flow starts within its TTL (also in real-mixed
+                          captures, round 3)
+     - later pieces of the same connection (active-timeout splits, or the same 5-tuple with no
+       new handshake) take the connection's name (kind sni_conn / dns_conn)
      - a name on the ``uncertain`` list (shared by several apps) -> uncertain
      - a name of another app in a single-app capture (prior mismatch) -> uncertain
   4. ASN support          only adjusts confidence of a name match, never decides alone
-  5. address range        unnamed (or unmatched) flows whose SERVER IP is in a class's published
-                          range (``main_ranges`` / ``helper_ranges`` in domains.yaml); not in
-                          real-mixed captures
+  5. address range        unnamed (or unmatched) UDP flows with payload whose SERVER IP is in a
+                          class's published range (``main_ranges`` / ``helper_ranges`` in
+                          domains.yaml); not in real-mixed captures
   6. dominance fallback   single-app captures: the unnamed flows that carry most bytes. OFF by
                           default: it uses flow time spans relative to the rest of the host's traffic
   7. uncertain            everything else (self-supervised pretraining only)
@@ -124,19 +127,47 @@ def assign_names(flows: pd.DataFrame, meta: pd.DataFrame, cfg: dict) -> tuple[li
     for r in dns.itertuples(index=False):
         ttl = cap if r.ttl < 0 else min(float(r.ttl), cap)
         by_ip[r.answer_ip].append((r.ts, r.ts + ttl, r.name, r.dst_ip))
+    # DNS join (A1, round 3): the answer's address must equal the flow's server address, the
+    # answer must come before the flow starts, and the flow must start within the answer's TTL
+    # (capped at dns_ttl_cap_s). The most recent qualifying answer wins.
     same_client = cfg['dns_require_same_client']
     for i, r in enumerate(flows.itertuples(index=False)):
         if names[i] or r.server_ip not in by_ip:
             continue
         answers = by_ip[r.server_ip]
-        j = bisect.bisect_right(answers, (r.start_ts + slack, float('inf'), '', '')) - 1
+        j = bisect.bisect_right(answers, (r.start_ts, float('inf'), '', '')) - 1
         while j >= 0:
             ts, expiry, name, asked_by = answers[j]
-            if r.start_ts <= expiry + slack and (not same_client or asked_by == r.client_ip):
+            if ts <= r.start_ts <= expiry and (not same_client or asked_by == r.client_ip):
                 names[i], kinds[i] = name, 'dns'
                 break
             j -= 1
+    if cfg.get('inherit_same_connection', True):
+        inherit_same_connection(flows, names, kinds)
     return names, kinds
+
+
+def inherit_same_connection(flows: pd.DataFrame, names: list, kinds: list) -> None:
+    """A flow that is a later piece of the same transport connection takes that connection's
+    name (kind '<kind>_conn'). Same connection means: Step 4 split it off an older flow at the
+    active timeout (parent_flow_idx), or it has the same 5-tuple as an earlier flow and opens
+    with no handshake of its own (TCP: no SYN; no name of its own). This is the connection's own
+    handshake, not timing relative to other connections."""
+    idx = {int(f): i for i, f in enumerate(flows['flow_idx'])}
+    order = np.argsort(flows['start_ts'].to_numpy(), kind='stable')
+    last_on_tuple: dict[tuple, int] = {}
+    cols = flows[['client_ip', 'client_port', 'server_ip', 'server_port', 'proto', 'parent_flow_idx',
+                  'direction_rule']].to_numpy()
+    for i in order:
+        cip, cport, sip, sport, proto, parent, drule = cols[i]
+        key = (cip, int(cport), sip, int(sport), int(proto))
+        if not names[i]:
+            src = idx.get(int(parent), -1) if int(parent) >= 0 else -1
+            if src < 0 and key in last_on_tuple and not (int(proto) == 6 and drule == 'syn'):
+                src = last_on_tuple[key]
+            if src >= 0 and names[src]:
+                names[i], kinds[i] = names[src], kinds[src].replace('_conn', '') + '_conn'
+        last_on_tuple[key] = i
 
 
 class _Asn:
@@ -237,7 +268,7 @@ def label_capture(flows: pd.DataFrame, meta: pd.DataFrame, cap: dict, cfg: dict,
     scope = cfg['label_scope']
     server_ips = flows['server_ip'].tolist()
     for i in range(n):
-        if rule_bg[i] or not names[i] or (real_mixed and kinds[i] != 'sni'):
+        if rule_bg[i] or not names[i]:
             continue
         hit = matcher.match(names[i])
         if hit is None:
@@ -265,7 +296,9 @@ def label_capture(flows: pd.DataFrame, meta: pd.DataFrame, cap: dict, cfg: dict,
 
     # 5. published address ranges (server IP), for flows no name rule decided
     if matcher.nets and not real_mixed:
-        for i in np.flatnonzero((group == 'uncertain') & ~rule_bg & (pattern == '')):
+        # A3 (round 3): UDP flows that carry payload only (the ranges are from Dec 2026)
+        udp_data = ((flows['proto'] == 17) & ((flows['bytes_up'] + flows['bytes_down']) > 0)).to_numpy()
+        for i in np.flatnonzero((group == 'uncertain') & ~rule_bg & (pattern == '') & udp_data):
             hit = matcher.match_ip(server_ips[i])
             if hit is None:
                 continue

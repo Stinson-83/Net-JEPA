@@ -92,3 +92,25 @@ def test_quic_sni_across_two_initials():
     # second half first: CRYPTO frames may arrive out of order
     assert ex.feed('k', syn.quic_client_initial('', crypto=hello[500:], offset=500)) is None
     assert ex.feed('k', syn.quic_client_initial('', crypto=hello[:500], offset=0)) == 'two.example'
+
+
+def test_tls_sni_with_duplicated_out_of_order_and_multi_record_hello():
+    hello = syn.client_hello('multi.example', pad=2000)
+    rec = syn.tls_record(hello[:700]) + syn.tls_record(hello[700:])        # 2 handshake records
+    a, b, c = rec[:600], rec[600:1400], rec[1400:]
+    ex = hs.TlsSniExtractor()
+    seq = 1000
+    assert ex.feed('k', seq, a, True) is None
+    assert ex.feed('k', seq, a, True) is None                               # VLC duplicate
+    assert ex.feed('k', seq + 1400, c, False) is None                       # out of order
+    assert ex.feed('k', seq + 600, b, False) == 'multi.example'
+
+
+def test_quic_duplicate_initials_do_not_use_up_the_packet_budget():
+    pytest.importorskip('cryptography')
+    hello = syn.client_hello('dup.example', pad=900)
+    first = syn.quic_client_initial('', crypto=hello[:500], offset=0)
+    ex = hs.QuicSniExtractor(max_packets=2)
+    for _ in range(4):
+        assert ex.feed('k', first) is None
+    assert ex.feed('k', syn.quic_client_initial('', crypto=hello[500:], offset=500)) == 'dup.example'
