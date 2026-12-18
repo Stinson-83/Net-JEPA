@@ -118,3 +118,29 @@ at `63f1a0f5`. Outputs `docs/stage3/`. Folds v2 sha `9f38a349…`.
 | S3.6 | P2 netjepa_knn − gbdt | −0.053 [−0.203, +0.016], p 0.336, Holm p 0.672 → inconclusive | `scripts/stage3/prereg_tests.py RUN` | 10 000 group resamples seed 0 |
 | S3.7 | P3 netjepa_ft − random_ft | +0.028 [+0.000, +0.051], 90% CI [+0.005, +0.047], p 0.049, Holm p 0.148 → equivalent within ±5 pts (TOST) | same | same |
 | S3.8 | Per-group diff SD vs GBDT: Net-JEPA kNN / ft | 0.225 / 0.354 | `baselines.py RUN --table stage3` | same as S3.2 |
+
+## Stage 4 exploratory grid — PRE-DECLARED 2026-12-18, before any of these runs (validation folds only)
+
+All EXPLORATORY. Every run evaluates on the **validation pool** of frozen VLC folds 0–2
+(`--eval-pool val`; the test pool is never read; the trainer refuses cross-eval in these runs).
+Model seed 0. Commands: `scripts/stage4/run_explore_gpu.sh` (→ `src/netjepa/scripts/train_flow.py`).
+No configuration is selected for, or carried to, the test pool from this grid.
+
+- **3a Read-out parity.** Encoders: Net-JEPA (SIGReg 0.05), MAE, contrastive, random init,
+  Net-JEPA-VICReg, each pretrained as in Stage 3 (3000 steps). Read-outs: (i) Stage 3 standard
+  (cosine kNN on z; CE fine-tune 30 epochs) and (ii) the v1 read-out (`--readout supcon`: embedding
+  head + SupCon τ 0.05, 120 epochs = v1 phase 2b, batch 128 class-balanced, AdamW 3e-4 / 1e-3,
+  wd 1e-4, cosine LR; centering α 0.65; cosine kNN k 5). Reference: Net-JEPA v1 without P,
+  seed 0, its own `val_predictions.npz`.
+- **3b Training length and regulariser.** Steps arm: Net-JEPA (λ 0.05) and MAE at 3 000 / 10 000 /
+  30 000 steps (EMA 0.996 → 1 cosine over the run length; LR warm-up 5% + cosine over the run
+  length). Regulariser arm at 10 000 steps: λ_SIGReg 0.02 / 0.05 / 0.1 and VICReg (weight 1).
+  Read-outs: standard.
+- **3c Scale.** Net-JEPA and MAE, 10 000 steps, pretrain source ∈ {VLC fold pretrain pool (same
+  masked features), Purdue (all flows with ≥ 8 packets), Purdue + CESNET-QUIC22 XS (first-30-packet
+  sequences, unlabelled, random 200 000 flows, seed 0)}; feature availability `no_flags_payload` in
+  all three (the external sources have no TCP flags / payload fields); fine-tune and kNN on VLC
+  finetune → VLC val. CESNET sizes are converted to IP total length as payload + 28 bytes (IPv4 +
+  UDP header; QUIC is UDP) — an approximation, noted with the result.
+- Metric: macro-F1 over the primary classes (label floor), pooled over the 3 validation pools,
+  with a group bootstrap; group-weighted macro-F1 alongside.
