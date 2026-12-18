@@ -54,6 +54,7 @@ def probe(Xs, y, g, kind, seed):
 def main(prun: Path, vrun: Path) -> None:
     pd.set_option('display.width', 220)
     pm = pd.read_parquet(prun / 'manifest.parquet')
+    pm = pm[pm.pcap_available.astype(bool)]           # drops ip_company_map.csv (an export, not a capture)
     pm['vca'] = pm.path.map(lambda p: Path(p).parts[-3])
     pm['scenario'] = pm.path.map(lambda p: Path(p).parts[-2])
     print('## Captures (converted experiments) per VCA x scenario\n')
