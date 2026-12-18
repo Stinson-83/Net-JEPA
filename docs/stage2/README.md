@@ -1,0 +1,75 @@
+# Stage 2 pre-work round (2026-12-16 – 18)
+
+Run `data/processed_v2/s2_vlc_e7bafeb6` (labels round 4; Steps 5–7 at `e7bafeb6`, derived from
+`s1_vlc_c94b4861`), frozen folds v2 (sha `9f38a349…`, fold ids 0–2). Every number is in
+`docs/results_log.md` (ids S2.*). **Item 1 (the four-row disentangling table) is not complete:
+the two Net-JEPA v1 rows (with P / without P) are trained on the GPU server and not yet copied back.**
+
+## 2. Labels (round 4)
+- `domains.draft.yaml`: under web, `www.amazon.es`, `completion.amazon.es`,
+  `images-{eu,na}.ssl-images-amazon.com`, `{m,c}.media-amazon.com`. Ads uncertain:
+  `*.amazon-adsystem.com`, `aax-*.amazon.es`, `aan.amazon.es`. `m.media-amazon.com` left the
+  uncertain list (it moved to web); inside Prime captures it stays uncertain through
+  `prior_mismatch` (checked: all 33 such flows uncertain).
+- Amazon captures: 0 → 14 (Linux, 40.3 MB) and 0 → 17 (Windows, 2.1 MB) labelled flows.
+- Wikipedia rechecked: the site's own names are `*.wikimedia.org`, already matched; the large
+  flows (185.15.58.240 / .224) carry no name in the capture; nothing to add.
+- Steps 5–7 re-run: app 1963 → 1994 flows. Labelled training flows per fold changed only for
+  web fold 1 (127 → 158). The floor result is unchanged (roblox, spotify excluded).
+  `labels_r4/label_counts.txt`.
+- `sni_coverage.py` fixed (bool casts, no FutureWarning) with a before → after block
+  (`labels_r4/sni_coverage.txt`, before = round-2 run `s0r2_vlc_8dcef268`): SNI-named port-443 flows
+  TCP 5312 → 5312, UDP 1142 → 1142; share of visible handshakes with SNI 0.985 / 0.9991 both
+  times. **The reassembly fix named no extra flow.**
+
+## 3. Per-app counts, group-weighted macro-F1 (GBDT / GBDT+P / kNN; v1 rows pending)
+Full output `baselines_no_v1.txt`.
+
+| Method | Macro-F1 [95% CI] | Group-weighted [95% CI] | Capture probe (chance .167) | OS probe |
+|---|---|---|---|---|
+| GBDT (S+H) | 0.825 [0.704, 0.932] | 0.850 [0.753, 0.910] | 0.454 | 0.786 |
+| GBDT + P | 0.769 [0.659, 0.903] | 0.798 [0.702, 0.880] | 0.537 | 0.746 |
+| kNN | 0.756 [0.623, 0.880] | 0.772 [0.668, 0.837] | 0.356 | 0.600 |
+
+Per app (test flows, groups, share of class, recall GBDT / GBDT+P / kNN):
+video_conferencing = Teams only (134 flows, 6 groups); video_on_demand = Netflix 1245 (82%),
+Prime 185 (12%), YouTube 86 (6%); web = 281 web flows (+1 YouTube flow labelled web). Prime recall
+under kNN is 0.36 (GBDT 0.97). Adding P lowers web F1 (0.55 → 0.39) and raises the capture probe.
+
+## 4. C1 gate (same-source VLC mixtures). Full output `c1_gate.txt`
+Design in `scripts/stage2/c1_mixtures.py` (fixed before results): anchor capture + 1–3 partners of
+other classes, same source / OS / split part; one host (client address rewrite); partners start at
+a random point of the anchor's span; context = app + uncertain flows, no DNS / Background; P
+recomputed with the shared `host_context`; 5 test repetitions, 3 train repetitions; only anchor
+flows scored. Max 5-tuple collisions in any mixture: 2.
+
+| Method (mixtures) | Macro-F1 [95% CI] | VC | VoD | web |
+|---|---|---|---|---|
+| no context | 0.825 [0.704, 0.932] | 0.981 | 0.944 | 0.550 |
+| GBDT + P | 0.831 [0.743, 0.898] | 0.965 | 0.946 | 0.582 |
+| stacked GBDT (context mean of level-1 probs) | 0.835 [0.741, 0.914] | 0.970 | 0.947 | 0.588 |
+| label-set oracle | 0.895 [0.846, 0.945] | 0.985 | 0.965 | 0.735 |
+
+By context purity (macro-F1): no context 0.902/0.758/0.760/0.898 (68 rows); <0.5 0.805/0.813/0.808/0.861;
+0.5–0.75 0.839/0.851/0.848/0.901; 0.75–1 0.803/0.812/0.825/0.894; pure 0.752/0.734/0.761/0.830
+(order: no context / GBDT+P / stacked / oracle).
+
+**Gate: oracle − no context = +7.0 points (95% CI [+1.3, +14.5]) ≥ 3 → C1 stays a method claim.**
+The cheap context models recover about 1 point of it (stacked − no context +1.0 [−3.0, +4.1]).
+
+## 5. Purdue VCA (PAM 2026). Full output `purdue/report.txt`. Not pooled into any table.
+- Public zip (2.59 GB). 2519 experiments; **2455 converted**, 64 skipped (no client-side receive
+  file). Packet CSVs → pcap by `scripts/stage2/purdue_to_pcap.py`: client-side view (uplink before
+  the emulator buffer, downlink after it); headers only; **no TCP flags in the source** (ACK only
+  written), no payload, so no SNI / DNS (Step 2: 0 SNI, 0 DNS events).
+- Captures per VCA: Webex 603, Meet 659, Teams 585, Zoom 608 (scenarios ChangeBandwidth 316,
+  ConstantBandwidth 1018, TCPBackground 420, UDPBackground 701). Link type 101 (raw IP) for all.
+- Sizes: max IP length 65521 B in one packet of 108,373,043 (source CSV); share > 1500 B is
+  9e-9. Otherwise ≤ MTU.
+- Labels: from the dataset's `ip_company_map.csv` (company of each anonymised address), UDP with
+  payload only. Labelled byte share: Webex 0.74, Meet 0.82, Teams 0.84, Zoom 0.83. Flows on another
+  VCA's address list: 82 of 27,160 (byte share ≈ 0).
+- **Source probe VLC vs Purdue, video_conferencing** (VLC Teams 6 captures / 134 flows vs 60 random
+  Purdue captures, SGKF(3) by capture, seeds 0–2): stats 0.887 ± 0.020, raw 0.815 ± 0.009; Teams
+  only: 0.880 ± 0.027 / 0.804 ± 0.010. **Purdue is clearly separable from VLC**, so it is a
+  separate-source evaluation set, not poolable as is.

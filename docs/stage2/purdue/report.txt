@@ -1,0 +1,52 @@
+# commit 9020a5e7 (report script fixed after: manifest filtered to pcaps)
+# command: PYTHONPATH=src .venv/bin/python scripts/stage2/purdue_report.py data/processed_v2/purdue_9020a5e7 data/processed_v2/s2_vlc_e7bafeb6
+## Captures (converted experiments) per VCA x scenario
+
+scenario        ChangeBandwidth  ConstantBandwidth  TCPBackground  UDPBackground   All
+vca                                                                                   
+CiscoWebex                   40                245            120            198   603
+GoogleMeet                  112                283             84            180   659
+MicrosoftTeams               40                233            120            192   585
+Zoom                        124                257             96            131   608
+All                         316               1018            420            701  2455
+
+link types: {'101': 2455}; capture_class: {'video_conferencing': 2455}
+max IP length 65521 B (Ethernet MTU 1500); share > 1500: 0.00000 of 108373043 packets
+
+## Step 5 outcomes per VCA (flows / byte share)
+
+               flows                      byte_share                     
+label_group      app background uncertain        app background uncertain
+vca                                                                      
+CiscoWebex      8967        163     30704      0.737      0.000     0.263
+GoogleMeet      1376       1773      3488      0.815      0.004     0.181
+MicrosoftTeams  9412        189      8976      0.842      0.000     0.158
+Zoom            7405       1600      6359      0.829      0.004     0.167
+
+## Label contamination: labelled flows on ANOTHER VCA's address list
+
+                labelled  other_vca_list  other_byte_share
+vca                                                       
+CiscoWebex          8967               5               0.0
+GoogleMeet          1376               0               0.0
+MicrosoftTeams      9412              77               0.0
+Zoom                7405               0               0.0
+
+label confidence (all flows): {'': 49527, 'medium': 27160, 'high': 3725}
+
+## Source probe VLC vs Purdue, video_conferencing (VLC Teams: 6 captures, 134 flows; Purdue: 2443 captures, 27160 flows)
+
+    subset  seed  purdue_flows  stats   raw
+  all VCAs     0           621  0.909 0.820
+  all VCAs     1           720  0.878 0.804
+  all VCAs     2           600  0.874 0.821
+Teams only     0           947  0.901 0.814
+Teams only     1           996  0.850 0.794
+Teams only     2           976  0.889 0.804
+
+mean ± SD over seeds:
+            stats           raw       
+             mean    std   mean    std
+subset                                
+Teams only  0.880  0.027  0.804  0.010
+all VCAs    0.887  0.020  0.815  0.009

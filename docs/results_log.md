@@ -76,3 +76,22 @@ training flows in every fold (conf ≥ medium, Background not a class); excluded
 | S1.15 | Probes on v1 embedding: capture (chance .182) / OS | 0.402 / 0.493 | same | same |
 | S1.16 | Per-group SD v1; per-group diff SD GBDT−v1 / kNN−v1 | 0.175; 0.148 / 0.182 | same | same |
 | S1.17 | MDE with real diff SDs 0.148–0.182 (n_eff 34.7), α .05 / Holm worst case | 7.1–8.7 / 8.1–10.0 pts | analytic, `scripts/stage0/power.py` formula | none |
+
+## Stage 2 pre-work round (2026-12-16 – 18)
+
+Run `data/processed_v2/s2_vlc_e7bafeb6` (Steps 5–7 at `e7bafeb6`). Scripts at `9020a5e7`+.
+Outputs `docs/stage2/`. Folds v2 sha `9f38a349…`, fold ids 0–2.
+
+| Id | Quantity | Value | Command | Seeds / folds |
+|---|---|---|---|---|
+| S2.1 | Step 5 flows background / uncertain / app | 18438 / 4259 / 1994 | `cli run --derive-from s1_vlc_c94b4861 --steps 5-7 …` | seed 0 |
+| S2.2 | Labelled training flows web, folds 0/1/2 | 88 / 158 / 59 (others unchanged) | `scripts/stage1/label_counts.py RUN` | frozen |
+| S2.3 | SNI-named port-443 flows before → after reassembly, TCP / UDP | 5312 → 5312 / 1142 → 1142 | `scripts/stage0/sni_coverage.py RUN s0r2_vlc_8dcef268` | none |
+| S2.4 | VLC macro-F1 GBDT / GBDT+P / kNN | 0.825 [0.704, 0.932] / 0.769 [0.659, 0.903] / 0.756 [0.623, 0.880] | `scripts/stage1/baselines.py RUN` | frozen; HGB seed 0–2 (deterministic); bootstrap 2000 seed 0 |
+| S2.5 | Group-weighted macro-F1 GBDT / GBDT+P / kNN | 0.850 / 0.798 / 0.772 | same | same |
+| S2.6 | GBDT − GBDT+P | +0.056 [+0.015, +0.098] | same | same |
+| S2.7 | Capture probe stats / stats+P / raw (chance .167) | 0.454 / 0.537 / 0.356 | same | same |
+| S2.8 | C1 mixtures macro-F1 no context / GBDT+P / stacked / oracle | 0.825 / 0.831 / 0.835 / 0.895 | `scripts/stage2/c1_mixtures.py RUN` | mixture seeds 1000k+r; HGB 0 |
+| S2.9 | C1 gate: oracle − no context | +7.0 pts [+1.3, +14.5] → C1 kept | same | same |
+| S2.10 | Purdue captures converted / skipped | 2455 / 64 | `scripts/stage2/purdue_to_pcap.py ZIP data/raw/purdue` | none |
+| S2.11 | Purdue source probe vs VLC (VC), stats / raw | 0.887 ± 0.020 / 0.815 ± 0.009 | `scripts/stage2/purdue_report.py purdue_9020a5e7 RUN` | SGKF(3), seeds 0–2 |

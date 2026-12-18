@@ -1,0 +1,30 @@
+# commit e7bafeb6
+# command: PYTHONPATH=src .venv/bin/python scripts/stage1/label_counts.py data/processed_v2/s2_vlc_e7bafeb6
+labelled flows (label_group app, confidence >= medium) per unit / label, fold, part
+
+                                   0              1              2          
+                               train val test train val test train  val test
+unit        label                                                           
+VLC|netflix video_on_demand      921   0  324   434  15  796   954  166  125
+VLC|prime   video_on_demand      169  16    0   135   0   50    37   13  135
+VLC|roblox  metaverse              0   7   29    29   7    0    29    0    7
+VLC|spotify audio_streaming       13   7    6     7  10    9    15    0   11
+VLC|teams   video_conferencing    46  33   55    60   0   74    55   74    5
+VLC|web     web_browsing          88  66  127   158  80   43    59  111  111
+VLC|youtube video_on_demand       56  13   17    32  11   43    39   21   26
+            web_browsing           1   0    0     1   0    0     0    0    1
+
+labelled training flows per unit and fold (all labels):
+fold           0    1    2
+unit                      
+VLC|netflix  921  434  954
+VLC|prime    169  135   37
+VLC|roblox     0   29   29
+VLC|spotify   13    7   15
+VLC|teams     46   60   55
+VLC|web       88  158   59
+VLC|youtube   57   33   39
+
+units below the floor (30 labelled training flows in some fold): ['VLC|roblox', 'VLC|spotify']
+
+{"floor": 30, "min_conf": "medium", "run": "s2_vlc_e7bafeb6", "folds_sha": "9f38a3490e14c360ec7cf892a1e63426a824e4be90eac9a0415ab7af2d021e14", "train_flows": {"VLC|netflix": [921, 434, 954], "VLC|prime": [169, 135, 37], "VLC|roblox": [0, 29, 29], "VLC|spotify": [13, 7, 15], "VLC|teams": [46, 60, 55], "VLC|web": [88, 158, 59], "VLC|youtube": [57, 33, 39]}, "excluded_by_floor": ["VLC|roblox", "VLC|spotify"]}
