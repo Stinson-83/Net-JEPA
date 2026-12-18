@@ -1,0 +1,59 @@
+# commit bf44f83a; PYTHONPATH=src:scripts/stage1 .venv/bin/python -W ignore scripts/stage4/purdue_tables.py
+# runs data/processed_v2/purdue4_s4 (folds purdue sha e545c5a3, seeds 0-2) and data/processed_v2/s2_vlc_e7bafeb6 (frozen v2 folds); availability no_flags_payload; EXPLORATORY
+## 1. Within-Purdue 4-app (purdue4_s4), classes ['meet', 'teams', 'webex', 'zoom'], test groups (captures) 2443
+
+                    runs  macro_f1            ci95  macro_f1_gw  fold_sd  group_sd  n_groups  F1_meet  F1_teams  F1_webex  F1_zoom  capture_probe  capture_chance  scenario_probe
+method                                                                                                                                                                           
+gbdt                   9     0.997  [0.996, 0.998]        0.997    0.001     0.040      2443    0.994     0.998     0.999    0.997          0.196           0.033           0.508
+knn                    9     0.967  [0.963, 0.971]        0.973    0.005     0.077      2443    0.964     0.971     0.963    0.970          0.106           0.033           0.441
+netjepa_knn            9     0.962  [0.958, 0.966]        0.967    0.002     0.084      2443    0.965     0.968     0.955    0.960          0.154           0.033           0.413
+netjepa_ft             9     0.983  [0.980, 0.985]        0.986    0.001     0.055      2443    0.971     0.988     0.986    0.985          0.160           0.033           0.411
+mae_knn                9     0.973  [0.970, 0.976]        0.975    0.002     0.071      2443    0.972     0.979     0.968    0.972          0.141           0.033           0.421
+mae_ft                 9     0.989  [0.987, 0.990]        0.990    0.002     0.048      2443    0.984     0.992     0.990    0.988          0.171           0.033           0.413
+contrastive_knn        9     0.977  [0.974, 0.979]        0.977    0.002     0.077      2443    0.972     0.984     0.974    0.977          0.168           0.033           0.411
+contrastive_ft         9     0.991  [0.990, 0.992]        0.992    0.001     0.045      2443    0.988     0.992     0.993    0.991          0.169           0.033           0.413
+random_knn             9     0.969  [0.965, 0.972]        0.971    0.005     0.084      2443    0.971     0.975     0.965    0.964          0.110           0.033           0.448
+random_ft              9     0.980  [0.977, 0.982]        0.987    0.007     0.049      2443    0.961     0.989     0.984    0.986          0.152           0.033           0.422
+netjepa_vicreg_knn     9     0.959  [0.955, 0.963]        0.969    0.001     0.077      2443    0.949     0.969     0.955    0.964          0.139           0.033           0.414
+netjepa_vicreg_ft      9     0.986  [0.984, 0.988]        0.988    0.003     0.054      2443    0.980     0.990     0.988    0.986          0.173           0.033           0.411
+
+## Paired differences vs GBDT (macro-F1, group bootstrap) and per-group difference SD
+
+  knn                  - gbdt -0.030 [-0.034, -0.027]   per-group diff mean -0.023, SD 0.069, MDE (80% power) a.05 0.004 / Holm-3 0.004
+  netjepa_knn          - gbdt -0.035 [-0.039, -0.032]   per-group diff mean -0.030, SD 0.071, MDE (80% power) a.05 0.004 / Holm-3 0.005
+  netjepa_ft           - gbdt -0.014 [-0.017, -0.012]   per-group diff mean -0.010, SD 0.043, MDE (80% power) a.05 0.002 / Holm-3 0.003
+  mae_knn              - gbdt -0.024 [-0.027, -0.022]   per-group diff mean -0.021, SD 0.057, MDE (80% power) a.05 0.003 / Holm-3 0.004
+  mae_ft               - gbdt -0.008 [-0.010, -0.007]   per-group diff mean -0.006, SD 0.035, MDE (80% power) a.05 0.002 / Holm-3 0.002
+  contrastive_knn      - gbdt -0.020 [-0.023, -0.018]   per-group diff mean -0.020, SD 0.064, MDE (80% power) a.05 0.004 / Holm-3 0.004
+  contrastive_ft       - gbdt -0.006 [-0.007, -0.005]   per-group diff mean -0.004, SD 0.026, MDE (80% power) a.05 0.001 / Holm-3 0.002
+  random_knn           - gbdt -0.028 [-0.031, -0.025]   per-group diff mean -0.025, SD 0.071, MDE (80% power) a.05 0.004 / Holm-3 0.005
+  random_ft            - gbdt -0.017 [-0.019, -0.015]   per-group diff mean -0.010, SD 0.036, MDE (80% power) a.05 0.002 / Holm-3 0.002
+  netjepa_vicreg_knn   - gbdt -0.038 [-0.041, -0.034]   per-group diff mean -0.028, SD 0.068, MDE (80% power) a.05 0.004 / Holm-3 0.004
+  netjepa_vicreg_ft    - gbdt -0.011 [-0.013, -0.009]   per-group diff mean -0.009, SD 0.037, MDE (80% power) a.05 0.002 / Holm-3 0.002
+
+## 2. Cross-source Teams: recall of the Teams class on the other source's Teams flows (seed 0)
+
+fold                              0      1      2   mean
+direction     method                                    
+purdue_to_vlc gbdt            0.896  0.896  0.918  0.903
+              netjepa_ft      0.724  0.709  0.694  0.709
+              netjepa_knn     0.761  0.754  0.739  0.751
+              netjepa_v1_noP  0.910  0.925  0.903  0.913
+vlc_to_purdue gbdt            0.614  0.872  0.874  0.787
+              netjepa_ft      0.927  0.857  0.816  0.866
+              netjepa_knn     0.944  0.885  0.871  0.900
+              netjepa_v1_noP  0.951  0.888  0.892  0.911
+
+## Source probe VLC Teams vs Purdue Teams (balanced accuracy, SGKF(3) by capture, seeds 0-2; chance 0.5)
+
+  stats                        0.907 +- 0.005
+  raw                          0.785 +- 0.009
+  netjepa_z                    0.867 +- 0.009
+  netjepa_v1_noP_z             0.843 +- 0.008
+
+## 3. Context check, Purdue background scenarios (real concurrent traffic), macro-F1 [95% CI]
+
+  TCPBackground + UDPBackground test captures: no_context 0.997 [0.995, 0.999], stacked_gbdt 0.998 [0.996, 0.999], oracle 1.000 [1.000, 1.000]
+    stacked - no context +0.001 [-0.000, +0.002]
+  all test captures: no_context 0.996 [0.995, 0.998], stacked_gbdt 0.998 [0.996, 0.998], oracle 1.000 [1.000, 1.000]
+    stacked - no context +0.001 [+0.000, +0.002]
