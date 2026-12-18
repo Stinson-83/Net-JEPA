@@ -33,6 +33,7 @@ Pre-registered gate (docs/preregistration.md P1): if oracle - no_context < 3 mac
 C1 is dropped as a method claim.
 
 Usage: PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage2/c1_mixtures.py RUN_DIR
+           [--partners other|any] [--n-partners 1-3|1]
 """
 from __future__ import annotations
 
@@ -54,6 +55,10 @@ from netjepa_prep.v2.store import FeatureStore, pool_table
 
 FLOOR = 30
 R_TEST, R_TRAIN = 5, 3
+# Exploratory variants (Stage 3 round, B): --partners any (partners of any capture class, the
+# anchor's own class allowed; partner captures are still other captures) and --n-partners 1.
+# The pre-registered gate is the default (other classes, 1-3 partners).
+VARIANT = {'partners': 'other', 'n_partners': '1-3'}
 BINS = ['no context', '<0.5', '0.5-0.75', '0.75-1', '1 (pure)']
 
 
@@ -114,16 +119,26 @@ def make_mixtures(D: Data, caps: list, rng) -> list[dict]:
     m = D.man.loc[caps]
     for a in caps:
         os_, cls = m.at[a, 'os'], m.at[a, 'capture_class']
-        pool = m[(m.os == os_) & (m.capture_class != cls)]
+        if VARIANT['partners'] == 'any':
+            pool = m[(m.os == os_) & (m.index != a)]
+        else:
+            pool = m[(m.os == os_) & (m.capture_class != cls)]
         other = sorted(pool.capture_class.unique())
         if not other:
             continue
-        n_part = rng.randint(1, min(3, len(other)) + 1)
-        pick = rng.choice(other, n_part, replace=False)
+        hi = 1 if VARIANT['n_partners'] == '1' else 3
         a0, a1 = D.cap_span.loc[a]
         members = [(a, 0.0)]
-        for c in pick:
-            p = rng.choice(sorted(pool.index[pool.capture_class == c]))
+        if VARIANT['partners'] == 'any':
+            n_part = rng.randint(1, min(hi, len(pool)) + 1)
+            draws = list(rng.choice(sorted(pool.index), n_part, replace=False))
+            pick = [m.at[p, 'capture_class'] for p in draws]
+        else:                       # pre-registered: same random-draw order as the gate run
+            n_part = rng.randint(1, min(hi, len(other)) + 1)
+            pick = list(rng.choice(other, n_part, replace=False))
+            draws = pick
+        for c in draws:
+            p = c if VARIANT['partners'] == 'any' else rng.choice(sorted(pool.index[pool.capture_class == c]))
             p0, p1 = D.cap_span.loc[p]
             room = max(0.0, (a1 - a0) - (p1 - p0))
             members.append((p, a0 + rng.uniform(0, room) - p0))
@@ -313,9 +328,17 @@ def main(run: Path) -> None:
           f'threshold 3 points -> {"C1 KEPT as a method claim" if gain >= 0.03 else "C1 DROPPED as a method claim (P1 exploratory)"}')
     out = run / 'stage2'
     out.mkdir(exist_ok=True)
-    res.to_parquet(out / 'c1_predictions.parquet', index=False)
+    tag = '' if VARIANT == {'partners': 'other', 'n_partners': '1-3'} else \
+        f"_{VARIANT['partners']}_{VARIANT['n_partners']}"
+    res.to_parquet(out / f'c1_predictions{tag}.parquet', index=False)
     print(json.dumps({'oracle_gain': gain, 'excluded': excluded, 'classes': pcls}))
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    a = sys.argv[1:]
+    if '--partners' in a:
+        VARIANT['partners'] = a[a.index('--partners') + 1]
+    if '--n-partners' in a:
+        VARIANT['n_partners'] = a[a.index('--n-partners') + 1]
+    print(f'variant: {VARIANT}')
+    main(Path(a[0]))

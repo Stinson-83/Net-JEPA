@@ -26,6 +26,15 @@ effect. Without P, v1 is ahead of GBDT by 4.5 points flow-weighted and 1.6 point
 both with intervals that include 0, and the gain sits in web (F1 0.55 → 0.67) and audio
 (excluded unit). Per-group difference SD: GBDT − v1 without P 0.139; v1 − v1 without P 0.061.
 
+## Interpretation (decided in review, 2026-12-18)
+- **P is dropped** as a model input for all primary models: it costs 1.7–5.6 points and raises the
+  capture probe. Primary Net-JEPA and the baselines run without P; P1's "context" means learned
+  context only (`docs/preregistration.md` change log).
+- **C1:** the gate passed on its point estimate (+7.0 points), but the CI lower bound (1.3) is
+  below 3 and cheap context recovers about 1 point. The oracle ceiling (7) is below the MDE
+  (8–10), so P1 cannot be conclusive on VLC alone. Host-JEPA moves to secondary / exploratory;
+  P1 stays registered and is expected to be inconclusive.
+
 ## 2. Labels (round 4)
 - `domains.draft.yaml`: under web, `www.amazon.es`, `completion.amazon.es`,
   `images-{eu,na}.ssl-images-amazon.com`, `{m,c}.media-amazon.com`. Ads uncertain:
@@ -78,6 +87,20 @@ By context purity (macro-F1): no context 0.902/0.758/0.760/0.898 (68 rows); <0.5
 
 **Gate: oracle − no context = +7.0 points (95% CI [+1.3, +14.5]) ≥ 3 → C1 stays a method claim.**
 The cheap context models recover about 1 point of it (stacked − no context +1.0 [−3.0, +4.1]).
+
+### Gate robustness (exploratory, same script, 2026-12-18)
+`c1_gate_variant_any_1to3.txt`, `c1_gate_variant_other_1.txt`. The default run reproduces the
+gate exactly (+7.0). The variant files print the gate line, but only the default is the gate.
+
+| Variant | No context | GBDT+P | Stacked | Oracle | Oracle gain [95% CI] |
+|---|---|---|---|---|---|
+| pre-registered: other classes, 1–3 partners | 0.825 | 0.831 | 0.835 | 0.895 | +7.0 [+1.3, +14.5] |
+| partners of any class (own class allowed), 1–3 | 0.825 | 0.821 | 0.825 | 0.900 | +7.5 [+1.9, +15.4] |
+| other classes, 1 partner only | 0.825 | 0.838 | 0.824 | 0.940 | +11.4 [+2.5, +21.2] |
+
+The oracle gain grows when the label set is smaller (one partner: 2 classes), and stays near 7
+points when partners may share the anchor's class. The cheap context models stay within ±1.3
+points of no context in every variant.
 
 ## 5. Purdue VCA (PAM 2026). Full output `purdue/report.txt`. Not pooled into any table.
 - Public zip (2.59 GB). 2519 experiments; **2455 converted**, 64 skipped (no client-side receive

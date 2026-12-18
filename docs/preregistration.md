@@ -76,3 +76,13 @@ network-level table.
     address-range labels; without it Teams and Roblox have no labelled flows. Background flows are
     not a class in the primary table.
 
+- 2026-12-18 (after Stage 1 and the Stage 2 pre-work, before any Stage 3 model was trained):
+  - **Host statistics P are dropped as a model input** for every primary model (Net-JEPA and the
+    baselines run without P). Reason: in the disentangling table (`docs/stage2/README.md`) P cost
+    GBDT 5.6 points and Net-JEPA v1 1.7 points and raised the capture probe.
+  - **P1's "context" means learned context only** (e.g. a set encoder over past flow
+    embeddings), never the hand-crafted P statistics.
+  - **C1 / P1 status:** the pre-registered gate passed on its point estimate (oracle +7.0 points,
+    95% CI [+1.3, +14.5]; the lower bound is below 3). The oracle ceiling (7 points) is below the
+    MDE (8–10 points), so P1 cannot be conclusive on VLC alone. P1 stays registered and is expected
+    to be inconclusive; Host-JEPA moves to secondary / exploratory.

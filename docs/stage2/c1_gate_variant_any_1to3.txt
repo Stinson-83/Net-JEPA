@@ -1,0 +1,52 @@
+# commit 309ebd91 + variant flags (committed next); run data/processed_v2/s2_vlc_e7bafeb6; partners=any n_partners=1-3
+# command: PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage2/c1_mixtures.py data/processed_v2/s2_vlc_e7bafeb6 --partners any --n-partners 1-3
+variant: {'partners': 'any', 'n_partners': '1-3'}
+fold 0: train mixtures 25 anchors x 3 reps (3882 target rows), test 20 anchors x 5 reps (2790 rows); max 5-tuple collisions in a mixture 31
+fold 1: train mixtures 28 anchors x 3 reps (2568 target rows), test 18 anchors x 5 reps (5075 rows); max 5-tuple collisions in a mixture 6
+fold 2: train mixtures 29 anchors x 3 reps (3564 target rows), test 16 anchors x 5 reps (2105 rows); max 5-tuple collisions in a mixture 8
+
+excluded by the floor: ['VLC|roblox', 'VLC|spotify']; primary classes ['video_conferencing', 'video_on_demand', 'web_browsing']
+mixture sizes (test anchors x reps): {2: 2721, 3: 2849, 4: 4090} target rows
+
+## Same-source VLC mixtures (test anchors, 5 reps), primary set
+
+            macro_f1            ci95  rep_sd  video_conferencing  video_on_demand  web_browsing
+method                                                                                         
+no_context     0.825  [0.704, 0.932]   0.000               0.981            0.944         0.550
+gbdt_p         0.821  [0.705, 0.915]   0.007               0.973            0.942         0.548
+stacked        0.825  [0.701, 0.931]   0.006               0.976            0.944         0.556
+oracle         0.900  [0.855, 0.954]   0.015               0.992            0.965         0.744
+  no_context - stacked     -0.000  95% CI [-0.008, +0.013]
+  no_context - oracle      -0.075  95% CI [-0.154, -0.019]
+  gbdt_p - no_context      -0.004  95% CI [-0.041, +0.010]
+  gbdt_p - stacked         -0.004  95% CI [-0.033, +0.009]
+  gbdt_p - oracle          -0.079  95% CI [-0.154, -0.028]
+  oracle - stacked         +0.075  95% CI [+0.018, +0.159]
+
+## Pure captures (no mixture, P recomputed without DNS / Background), primary set
+
+            macro_f1            ci95  rep_sd  video_conferencing  video_on_demand  web_browsing
+method                                                                                         
+no_context     0.825  [0.704, 0.932]     0.0               0.981            0.944         0.550
+gbdt_p         0.811  [0.688, 0.911]     0.0               0.973            0.939         0.520
+stacked        0.813  [0.683, 0.914]     0.0               0.977            0.942         0.521
+oracle         0.999  [0.995, 1.000]     0.0               1.000            1.000         0.998
+  no_context - stacked     +0.012  95% CI [-0.009, +0.030]
+  no_context - oracle      -0.174  95% CI [-0.288, -0.066]
+  gbdt_p - no_context      -0.014  95% CI [-0.078, +0.005]
+  gbdt_p - stacked         -0.003  95% CI [-0.067, +0.022]
+  gbdt_p - oracle          -0.188  95% CI [-0.307, -0.085]
+  oracle - stacked         +0.186  95% CI [+0.084, +0.309]
+
+## By context purity (mixtures; macro-F1 over the primary classes present in the bin)
+
+            rows  n_classes  test_groups  no_context  gbdt_p  stacked  oracle
+bin                                                                          
+no context    63          3           18       0.733   0.597    0.659   0.733
+<0.5        2719          3           38       0.833   0.823    0.832   0.884
+0.5-0.75    1898          3           34       0.799   0.799    0.791   0.905
+0.75-1      2078          3           30       0.799   0.798    0.808   0.885
+1 (pure)    2902          3           29       0.708   0.686    0.688   0.740
+
+## C1 gate (pre-registered): oracle - no_context = +7.5 points (95% CI [+1.9, +15.4]); threshold 3 points -> C1 KEPT as a method claim
+{"oracle_gain": 0.07511960984090216, "excluded": ["VLC|roblox", "VLC|spotify"], "classes": ["video_conferencing", "video_on_demand", "web_browsing"]}
