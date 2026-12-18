@@ -2,8 +2,29 @@
 
 Run `data/processed_v2/s2_vlc_e7bafeb6` (labels round 4; Steps 5–7 at `e7bafeb6`, derived from
 `s1_vlc_c94b4861`), frozen folds v2 (sha `9f38a349…`, fold ids 0–2). Every number is in
-`docs/results_log.md` (ids S2.*). **Item 1 (the four-row disentangling table) is not complete:
-the two Net-JEPA v1 rows (with P / without P) are trained on the GPU server and not yet copied back.**
+`docs/results_log.md` (ids S2.*). Full table output: `baselines.txt`.
+
+## 1. Disentangling host context (four rows + kNN; same folds, v1 model seeds 0–2)
+
+| Method | Macro-F1 [95% CI] | Group-weighted [95% CI] | VC | VoD | web | Capture probe (chance .167) | OS probe |
+|---|---|---|---|---|---|---|---|
+| GBDT (S+H, no context) | 0.825 [0.704, 0.932] | 0.850 [0.753, 0.910] | 0.981 | 0.944 | 0.550 | 0.454 | 0.786 |
+| GBDT + P | 0.769 [0.659, 0.903] | 0.798 [0.702, 0.880] | 0.985 | 0.931 | 0.391 | 0.537 | 0.746 |
+| Net-JEPA v1 (S, H, P) | 0.853 [0.782, 0.923] | 0.853 [0.772, 0.903] | 0.987 | 0.946 | 0.626 | 0.377 | 0.474 |
+| Net-JEPA v1 without P | 0.870 [0.805, 0.933] | 0.866 [0.787, 0.910] | 0.989 | 0.951 | 0.671 | 0.361 | 0.444 |
+| kNN (raw first 32) | 0.756 [0.623, 0.880] | 0.772 [0.668, 0.837] | 0.928 | 0.903 | 0.438 | 0.356 | 0.600 |
+
+Source probe n/a (one source). Paired differences (descriptive, bootstrap over test groups):
+- v1 − v1 without P: −0.017 [−0.036, −0.002] (group-weighted −0.014 [−0.041, +0.009]).
+- GBDT − GBDT+P: +0.056 [+0.015, +0.098].
+- GBDT − v1 without P: −0.045 [−0.103, +0.007] (group-weighted −0.016 [−0.059, +0.027]).
+- GBDT − v1: −0.028 [−0.081, +0.026] (group-weighted −0.003 [−0.049, +0.045]).
+
+**Reading:** host features P do not help either model: they cost GBDT 5.6 points and v1 1.7
+points, and raise the capture probe on GBDT. The Stage 1 v1 lead is therefore not a context
+effect. Without P, v1 is ahead of GBDT by 4.5 points flow-weighted and 1.6 points group-weighted,
+both with intervals that include 0, and the gain sits in web (F1 0.55 → 0.67) and audio
+(excluded unit). Per-group difference SD: GBDT − v1 without P 0.139; v1 − v1 without P 0.061.
 
 ## 2. Labels (round 4)
 - `domains.draft.yaml`: under web, `www.amazon.es`, `completion.amazon.es`,
@@ -22,8 +43,9 @@ the two Net-JEPA v1 rows (with P / without P) are trained on the GPU server and 
   TCP 5312 → 5312, UDP 1142 → 1142; share of visible handshakes with SNI 0.985 / 0.9991 both
   times. **The reassembly fix named no extra flow.**
 
-## 3. Per-app counts, group-weighted macro-F1 (GBDT / GBDT+P / kNN; v1 rows pending)
-Full output `baselines_no_v1.txt`.
+## 3. Per-app counts, group-weighted macro-F1
+Full output `baselines.txt` (v1 recall per app: Teams 0.980 / 0.983, Netflix 0.998 / 0.999,
+Prime 0.935 / 0.939, YouTube 0.853 / 0.837, web 0.490 / 0.546; with P / without P).
 
 | Method | Macro-F1 [95% CI] | Group-weighted [95% CI] | Capture probe (chance .167) | OS probe |
 |---|---|---|---|---|

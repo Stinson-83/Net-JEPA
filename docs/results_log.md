@@ -95,3 +95,8 @@ Outputs `docs/stage2/`. Folds v2 sha `9f38a349…`, fold ids 0–2.
 | S2.9 | C1 gate: oracle − no context | +7.0 pts [+1.3, +14.5] → C1 kept | same | same |
 | S2.10 | Purdue captures converted / skipped | 2455 / 64 | `scripts/stage2/purdue_to_pcap.py ZIP data/raw/purdue` | none |
 | S2.11 | Purdue source probe vs VLC (VC), stats / raw | 0.887 ± 0.020 / 0.815 ± 0.009 | `scripts/stage2/purdue_report.py purdue_9020a5e7 RUN` | SGKF(3), seeds 0–2 |
+| S2.12 | VLC macro-F1 Net-JEPA v1 / v1 without P | 0.853 [0.782, 0.923] / 0.870 [0.805, 0.933] | `scripts/stage1/baselines.py RUN` at `eefe9acc`; training `run_netjepa_v1_gpu.sh RUN both` at `91691b89` (A40) | frozen 0–2; model seeds 0–2; bootstrap 2000 seed 0 |
+| S2.13 | Group-weighted v1 / v1 without P | 0.853 / 0.866 | same | same |
+| S2.14 | v1 − v1 without P; GBDT − v1 without P | −0.017 [−0.036, −0.002]; −0.045 [−0.103, +0.007] | same | same |
+| S2.15 | Probes v1 / v1 without P: capture (chance .167), OS | 0.377 / 0.361; 0.474 / 0.444 | same | same |
+| S2.16 | Per-group diff SD GBDT − v1 without P; v1 − v1 without P | 0.139; 0.061 | same | same |
