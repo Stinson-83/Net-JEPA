@@ -1,0 +1,27 @@
+# Stage 4 item D: Purdue VCA as a 4-app task (Webex / Meet / Teams / Zoom). Deep-merged over
+# preprocessing_v2.yaml; derived from the Purdue run (Steps 5-7 only). Folds: capture-grouped
+# 3-fold, stratified by app x scenario (scripts/stage4/make_purdue_folds.py), exploratory and
+# separate from the frozen VLC folds.
+sources:
+  vlc:
+    root: __not_in_this_run__
+  purdue_vca:
+    root: purdue
+    class_map:
+      zoom: zoom
+      microsoftteams: teams
+      ciscowebex: webex
+      googlemeet: meet
+    mixed_apps: false
+    device: unknown
+    capture_point: unknown
+    tunnelled: unknown
+    notes: "Purdue VCA PAM 2026 (cs.purdue.edu/homes/fahmy/datasets/VCAPurdue), CSV -> pcap"
+step5:
+  domains: src/netjepa_prep/configs/domains.purdue4.yaml
+step7:
+  split_method: frozen
+  folds_path: data/processed_v2/purdue_folds/folds.json
+  background_in_pools: false
+  eval_min_confidence: medium
+  finetune_min_confidence: medium

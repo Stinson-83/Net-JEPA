@@ -50,7 +50,8 @@ def _save(model, path: Path, extra: dict) -> None:
 
 def phase1(model, args, cfg, device) -> None:
     tr, loss_cfg, mk = cfg['training'], cfg['loss'], cfg['masking']
-    ds = FlowDatasetV2(args.run_dir, args.seed, 'pretrain', augment=True, aug_kwargs=cfg['augmentation'])
+    ds = FlowDatasetV2(args.run_dir, args.seed, 'pretrain', augment=True, aug_kwargs=cfg['augmentation'],
+                       availability=args.avail)
     loader = DataLoader(ds, batch_size=tr['batch_size'], sampler=make_pretrain_sampler(ds),
                         drop_last=True, num_workers=tr['num_workers'])
     opt = torch.optim.AdamW([p for n, p in model.named_parameters() if 'target' not in n],
@@ -90,7 +91,7 @@ def phase1(model, args, cfg, device) -> None:
 
 def phase2b(model, args, cfg, device) -> None:
     tr = cfg['training']
-    ds = FlowDatasetV2(args.run_dir, args.seed, 'finetune', label_mode=args.label_mode)
+    ds = FlowDatasetV2(args.run_dir, args.seed, 'finetune', label_mode=args.label_mode, availability=args.avail)
     loader = DataLoader(ds, batch_size=tr['batch_size'], sampler=make_class_balanced_sampler(ds),
                         drop_last=True, num_workers=tr['num_workers'])
     head = list(model.core.embed_head.parameters()) + (list(model.burst.parameters()) if model.burst else [])
@@ -133,7 +134,7 @@ def phase3(model, args, cfg, device) -> dict:
     from sklearn.metrics import accuracy_score, f1_score
     from sklearn.neighbors import KNeighborsClassifier
     tr = cfg['training']
-    sets = {p: FlowDatasetV2(args.run_dir, args.seed, p, label_mode=args.label_mode)
+    sets = {p: FlowDatasetV2(args.run_dir, args.seed, p, label_mode=args.label_mode, availability=args.avail)
             for p in ('finetune', 'val', 'test')}
     x_tr, y_tr = embed(model, sets['finetune'], tr, device)
     knn = KNeighborsClassifier(n_neighbors=tr['knn_k'], metric='cosine').fit(x_tr, y_tr)
@@ -157,6 +158,12 @@ def phase3(model, args, cfg, device) -> dict:
     import joblib
     Path(args.ckpt_dir).mkdir(parents=True, exist_ok=True)
     joblib.dump(knn, Path(args.ckpt_dir) / 'knn.joblib')
+    if args.cross_eval:                       # cross-source: the other run's app flows, this run's scalers
+        dsb = FlowDatasetV2(args.cross_eval, 0, 'all_app', availability=args.avail, scalers=sets['finetune'].scalers)
+        x, _ = embed(model, dsb, tr, device)
+        np.savez_compressed(Path(args.ckpt_dir) / 'cross_predictions.npz', flow_id=dsb.data['flow_id'],
+                            y_name=dsb.label_names.astype(str), pred=knn.predict(x), emb=x, classes=np.asarray(classes))
+        results['cross_eval'] = {'run': str(args.cross_eval), 'n': int(len(x))}
     (Path(args.ckpt_dir) / 'results.json').write_text(json.dumps(results, indent=2))
     return results
 
@@ -178,6 +185,8 @@ def main() -> None:
     ap.add_argument('--threads', type=int, default=None, help='torch CPU threads')
     ap.add_argument('--no-host-context', action='store_true',
                     help='ablation: leave the host features P out of the context input')
+    ap.add_argument('--avail', default=None, help='feature availability mode (netjepa.datasets.availability)')
+    ap.add_argument('--cross-eval', default=None, help='after phase 3, kNN-predict every app flow of this run')
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())

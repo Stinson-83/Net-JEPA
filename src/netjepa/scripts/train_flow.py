@@ -31,6 +31,7 @@ import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.neighbors import KNeighborsClassifier
 
+from netjepa.datasets.availability import apply as apply_availability
 from netjepa.model.flow_jepa import FlowClassifier, FlowContrastive, FlowJEPA, FlowMAE, FlowRandom
 from netjepa.training.masking import sample_masks
 from netjepa_prep.v2.config import RunContext
@@ -40,10 +41,16 @@ BATCH, LR, WD, WARM = 256, 3e-4, 0.05, 0.05
 FT_EPOCHS, FT_BATCH, FT_LR_BB, FT_LR_HEAD, KNN_K = 30, 128, 1e-4, 1e-3, 5
 
 
-def load(ctx: RunContext, fold: int, pool: str, store: FeatureStore, scal: dict) -> dict:
+def load(ctx: RunContext, fold: int, pool: str, store: FeatureStore, scal: dict, avail: str | None = None) -> dict:
+    """``pool`` 'all_app': every app-labelled flow of the finetune / val / test pools (cross-source
+    evaluation, with the TRAINING run's scalers passed in ``scal``)."""
     t = pool_table(ctx, fold)
-    t = t[t['pool'].str.split(',').map(lambda ps: pool in ps)]
-    d = store.load(t['flow_id'])
+    if pool == 'all_app':
+        t = t[t['pool'].str.split(',').map(lambda ps: bool({'finetune', 'val', 'test'} & set(ps)))
+              & (t['label_group'] == 'app')]
+    else:
+        t = t[t['pool'].str.split(',').map(lambda ps: pool in ps)]
+    d = apply_availability(store.load(t['flow_id']), avail)
     t = t.set_index('flow_id').loc[d['flow_id']]
     mean, std = np.asarray(scal['X']['mean'], np.float32), np.asarray(scal['X']['std'], np.float32)
     x = ((d['X'] - mean) / std) * d['X_mask'][..., None]
@@ -147,6 +154,8 @@ def main() -> None:
     ap.add_argument('--out', required=True)
     ap.add_argument('--device', default='cuda')
     ap.add_argument("--steps", type=int, default=3000)
+    ap.add_argument('--avail', default=None, help='feature availability mode (netjepa.datasets.availability)')
+    ap.add_argument('--cross-eval', default=None, help='also predict every app flow of this run (kNN and fine-tune)')
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
@@ -161,8 +170,8 @@ def main() -> None:
     dev = torch.device(a.device)
     ctx = RunContext.open(a.run_dir)
     store, scal = FeatureStore(ctx), load_scalers(ctx, a.fold)
-    pre = dedup(load(ctx, a.fold, 'pretrain', store, scal))
-    ft, te = load(ctx, a.fold, 'finetune', store, scal), load(ctx, a.fold, 'test', store, scal)
+    pre = dedup(load(ctx, a.fold, 'pretrain', store, scal, a.avail))
+    ft, te = load(ctx, a.fold, 'finetune', store, scal, a.avail), load(ctx, a.fold, 'test', store, scal, a.avail)
     classes = sorted(set(ft['label']))
     log(f'fold {a.fold} seed {a.seed} method {a.method}: pretrain {len(pre["flow_id"])} (dedup), '
         f'finetune {len(ft["flow_id"])}, test {len(te["flow_id"])}, classes {classes}')
@@ -177,6 +186,17 @@ def main() -> None:
     clf = finetune(model, ft, classes, dev, rng, log)
     logits = embed(clf, te, dev)
     res['finetune'] = save(out / 'finetune', te, logits.argmax(1), embed(clf.features, te, dev), classes)
+    if a.cross_eval:
+        cb = RunContext.open(a.cross_eval)
+        xb = load(cb, 0, 'all_app', FeatureStore(cb), scal, a.avail)
+        zb = embed(model.embed, xb, dev)
+        for ro, pred, emb in (('knn', knn.predict(zb), zb),
+                              ('finetune', embed(clf, xb, dev).argmax(1), embed(clf.features, xb, dev))):
+            (out / 'cross' / ro).mkdir(parents=True, exist_ok=True)
+            np.savez(out / 'cross' / ro / 'predictions.npz', flow_id=xb['flow_id'], y_name=xb['label'].astype(str),
+                     pred=pred, emb=emb, classes=np.asarray(classes))
+        res['cross_eval'] = {'run': a.cross_eval, 'n': len(xb['flow_id'])}
+    res['avail'] = a.avail
     (out / 'results.json').write_text(json.dumps(res, indent=1))
     log(json.dumps({k: res[k] for k in ('knn', 'finetune')}))
 

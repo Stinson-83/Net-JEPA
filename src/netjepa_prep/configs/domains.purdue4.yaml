@@ -1,0 +1,17 @@
+# Purdue VCA, 4-app labels (Stage 4 item D): one class per VCA, each from its own company address
+# list in the dataset (labels only, rule 1). A flow on another VCA's list inside a single-VCA capture
+# goes to uncertain (step5.prior_mismatch).
+address_ranges: address_ranges.purdue.yaml
+classes:
+  webex:
+    main: []
+    main_ranges: [video_conferencing_purdue_webex]
+  meet:
+    main: []
+    main_ranges: [video_conferencing_purdue_meet]
+  teams:
+    main: []
+    main_ranges: [video_conferencing_purdue_teams]
+  zoom:
+    main: []
+    main_ranges: [video_conferencing_purdue_zoom]

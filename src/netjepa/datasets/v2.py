@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from netjepa.datasets.availability import apply as apply_availability
 from torch.utils.data import Dataset, WeightedRandomSampler, get_worker_info
 
 from netjepa_prep.v2.config import RunContext
@@ -34,24 +35,33 @@ _SPLIT_OF_POOL = {'pretrain': 'train', 'finetune': 'train', 'val': 'val', 'test'
 class FlowDatasetV2(Dataset):
     def __init__(self, run_dir: str | Path, seed: int = 0, pool: str = 'finetune',
                  normalise: bool = True, augment: bool = False, label_mode: str = 'flow',
-                 aug_kwargs: dict | None = None):
+                 aug_kwargs: dict | None = None, availability: str | None = None,
+                 scalers: dict | None = None):
+        """``pool`` may also be 'all_app': every app-labelled flow of the finetune / val / test pools
+        (cross-source evaluation). ``availability``: see netjepa.datasets.availability.
+        ``scalers``: use these (e.g. the training run's) instead of this run's own."""
         ctx = RunContext.open(run_dir)
         table = pool_table(ctx, seed)
         if label_mode == 'capture' and pool != 'pretrain':
             self.classes = sorted(c for c in table['capture_class'].unique() if c != 'unknown')
             table = table[(table['split'] == _SPLIT_OF_POOL[pool]) & (table['capture_class'] != 'unknown')]
             table = table.assign(_y=table['capture_class'].map({c: i for i, c in enumerate(self.classes)}))
+        elif pool == 'all_app':
+            self.classes = load_labels(ctx)
+            table = table[table['pool'].str.split(',').map(lambda ps: bool({'finetune', 'val', 'test'} & set(ps)))
+                          & (table['label_group'] == 'app')]
         else:
             self.classes = load_labels(ctx)
             table = table[table['pool'].str.split(',').map(lambda ps: pool in ps)]
             table = table.assign(_y=table['label_id'])
         store = FeatureStore(ctx)
-        self.data = store.load(table['flow_id'])
+        self.data = apply_availability(store.load(table['flow_id']), availability)
         table = table.set_index('flow_id').loc[self.data['flow_id']]
-        self.labels = table['_y'].to_numpy(np.int64)          # -1 = unlabelled (pretrain pool)
+        self.labels = table['_y'].to_numpy(np.int64) if '_y' in table else table['label_id'].to_numpy(np.int64)
+        self.label_names = table['label'].to_numpy()          # -1 = unlabelled (pretrain pool)
         self.groups = np.where(table['label_group'].to_numpy() == 'app', 'app', 'other')
         self.buckets = table['length_bucket'].to_numpy()
-        self.scalers = load_scalers(ctx, seed) if normalise else None
+        self.scalers = (scalers or load_scalers(ctx, seed)) if normalise else None
         if self.scalers is not None:
             self._mean = {k: np.asarray(self.scalers[k]['mean'], np.float32) for k in 'XBHSP'}
             self._std = {k: np.asarray(self.scalers[k]['std'], np.float32) for k in 'XBHSP'}
