@@ -19,8 +19,9 @@ if __name__ == '__main__':
     root, out = sys.argv[1], sys.argv[2]
     n_want = int(sys.argv[3]) if len(sys.argv) > 3 else 200_000
     ds = CESNET_QUIC22(root, size='XS')
-    cfg = DatasetConfig(dataset=ds, apps_selection=AppSelection.ALL_KNOWN, train_period_name='W-2022-44',
-                        train_size=n_want, use_packet_histograms=False, use_tcp_features=False,
+    cfg = DatasetConfig(dataset=ds, apps_selection=AppSelection.ALL_KNOWN,
+                        train_period_name=ds.default_train_period_name, need_val_set=False, need_test_set=False,
+                        train_size=n_want, random_state=0, use_packet_histograms=False, use_tcp_features=False,
                         return_other_fields=False, return_tensors=False)
     ds.set_dataset_config_and_initialize(cfg)
     df = ds.get_train_df(flatten_ppi=False)
