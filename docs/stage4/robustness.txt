@@ -1,0 +1,35 @@
+# commit 7153a887; models: split seed 0 = Stage 3 runs (1a3bb761), split seeds 1-4 = scripts/stage4/run_robust_gpu.sh at 9633f874 (A40, GPU 3); model seed 0
+# command: PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage4/robust_nb.py
+# fold files: data/processed_v2/robust_folds/folds_seed{0..4}.json (scripts/stage4/make_robust_folds.py; seed 0 == frozen folds)
+split seed 0 fold 0: n_test 523, n_train 1294, gbdt 0.710, netjepa_knn 0.755, netjepa_ft 0.959, random_ft 0.976
+split seed 0 fold 1: n_test 1006, n_train 856, gbdt 0.929, netjepa_knn 0.901, netjepa_ft 0.840, random_ft 0.848
+split seed 0 fold 2: n_test 403, n_train 1188, gbdt 0.821, netjepa_knn 0.413, netjepa_ft 0.527, random_ft 0.499
+split seed 1 fold 0: n_test 607, n_train 774, gbdt 0.775, netjepa_knn 0.810, netjepa_ft 0.816, random_ft 0.845
+split seed 1 fold 1: n_test 422, n_train 974, gbdt 0.767, netjepa_knn 0.682, netjepa_ft 0.710, random_ft 0.727
+split seed 1 fold 2: n_test 903, n_train 779, gbdt 0.953, netjepa_knn 0.902, netjepa_ft 0.871, random_ft 0.897
+split seed 2 fold 0: n_test 480, n_train 1182, gbdt 0.893, netjepa_knn 0.902, netjepa_ft 0.893, random_ft 0.871
+split seed 2 fold 1: n_test 494, n_train 1163, gbdt 0.963, netjepa_knn 0.928, netjepa_ft 0.884, random_ft 0.899
+split seed 2 fold 2: n_test 958, n_train 852, gbdt 0.809, netjepa_knn 0.777, netjepa_ft 0.776, random_ft 0.798
+split seed 3 fold 0: n_test 710, n_train 812, gbdt 0.915, netjepa_knn 0.883, netjepa_ft 0.870, random_ft 0.873
+split seed 3 fold 1: n_test 508, n_train 1233, gbdt 0.751, netjepa_knn 0.676, netjepa_ft 0.738, random_ft 0.647
+split seed 3 fold 2: n_test 714, n_train 1114, gbdt 0.730, netjepa_knn 0.875, netjepa_ft 0.935, random_ft 0.876
+split seed 4 fold 0: n_test 366, n_train 1323, gbdt 0.571, netjepa_knn 0.763, netjepa_ft 0.804, random_ft 0.832
+split seed 4 fold 1: n_test 891, n_train 631, gbdt 0.884, netjepa_knn 0.872, netjepa_ft 0.851, random_ft 0.710
+split seed 4 fold 2: n_test 675, n_train 1234, gbdt 0.917, netjepa_knn 0.761, netjepa_ft 0.753, random_ft 0.743
+
+cells 15 (5 split seeds x 3 folds); mean n_test / n_train 0.694
+
+             gbdt  netjepa_knn  netjepa_ft  random_ft
+split_seed                                           
+0           0.820        0.689       0.775      0.774
+1           0.832        0.798       0.799      0.823
+2           0.888        0.869       0.851      0.856
+3           0.799        0.812       0.848      0.799
+4           0.791        0.798       0.803      0.762
+P2: netjepa_knn - gbdt: mean -0.033, SD over cells 0.135, corrected t -0.28 (df 14), p 0.7863, 95% CI [-0.286, +0.221]
+P3: netjepa_ft - random_ft: mean +0.012, SD over cells 0.050, corrected t +0.29 (df 14), p 0.7787, 95% CI [-0.081, +0.105]
+# folds_seed0 sha256 4a4a5acea4991b0ada37134598d6e9bfc649c6e3697bd3e439c5152551d469bc
+# folds_seed1 sha256 fb764057230e58e8df69ce3f2b4b329be6d0010b7962bf6d3ea50b701290f45e
+# folds_seed2 sha256 488cbc3e3474ad8043be7401ce285b92bd3e053013d5acbcb4fafa362e4ce237
+# folds_seed3 sha256 b5d9048960040d954118a45bd828f9b620be1e2fd34f06c6cfb15b4204ec8ae2
+# folds_seed4 sha256 8fbc09a598a2121e002c72cc518825be4782c6eb05f01bea60191f4348a3b678
