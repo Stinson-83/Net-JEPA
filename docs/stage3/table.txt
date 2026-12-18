@@ -1,0 +1,183 @@
+# commit 63f1a0f5 (models trained at 1a3bb761 on the A40 server, CUDA); run data/processed_v2/s2_vlc_e7bafeb6; frozen folds v2 (fold ids 0-2), model seeds 0-2
+# command: PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage1/baselines.py data/processed_v2/s2_vlc_e7bafeb6 --table stage3
+run s2_vlc_e7bafeb6; folds sha 9f38a3490e14; Net-JEPA runs found: netjepa_v1_noP 9/9, netjepa_knn 9/9, netjepa_ft 9/9, mae_knn 9/9, mae_ft 9/9, contrastive_knn 9/9, contrastive_ft 9/9, random_knn 9/9, random_ft 9/9, netjepa_vicreg_knn 9/9, netjepa_vicreg_ft 9/9
+labelled training flows per unit and fold:
+               0    1    2
+VLC|netflix  921  434  954
+VLC|prime    169  135   37
+VLC|roblox     0   29   29
+VLC|spotify   13    7   15
+VLC|teams     46   60   55
+VLC|web       88  158   59
+VLC|youtube   57   33   39
+excluded by the floor (30): ['VLC|roblox', 'VLC|spotify']; primary classes ['video_conferencing', 'video_on_demand', 'web_browsing']; test flows in primary set 1932
+
+## Network-level table (VLC, v2 pipeline), primary set
+
+                    macro_f1            ci95  macro_f1_gw         ci95_gw  fold0  fold1  fold2  fold_sd  seed_sd  group_sd  n_groups      source_probe  os_probe  capture_probe  capture_chance
+method                                                                                                                                                                                         
+gbdt                   0.825  [0.704, 0.932]        0.850  [0.753, 0.910]  0.710  0.929  0.821    0.110    0.000     0.198        38  n/a (one source)     0.786          0.454           0.167
+knn                    0.756  [0.623, 0.880]        0.772  [0.668, 0.837]  0.693  0.868  0.550    0.160    0.000     0.238        38  n/a (one source)     0.600          0.356           0.167
+netjepa_v1_noP         0.870  [0.805, 0.933]        0.866  [0.787, 0.910]  0.823  0.917  0.859    0.048    0.031     0.177        38  n/a (one source)     0.444          0.361           0.167
+netjepa_knn            0.772  [0.634, 0.894]        0.782  [0.645, 0.862]  0.732  0.905  0.451    0.229    0.002     0.252        38  n/a (one source)     0.519          0.398           0.167
+netjepa_ft             0.854  [0.701, 0.922]        0.754  [0.606, 0.842]  0.975  0.842  0.567    0.208    0.034     0.304        38  n/a (one source)     0.455          0.409           0.167
+mae_knn                0.790  [0.670, 0.898]        0.797  [0.681, 0.866]  0.751  0.904  0.564    0.170    0.015     0.221        38  n/a (one source)     0.507          0.383           0.167
+mae_ft                 0.894  [0.801, 0.929]        0.817  [0.696, 0.883]  0.946  0.878  0.766    0.091    0.006     0.214        38  n/a (one source)     0.469          0.368           0.167
+contrastive_knn        0.814  [0.690, 0.910]        0.824  [0.720, 0.885]  0.832  0.902  0.601    0.157    0.009     0.206        38  n/a (one source)     0.497          0.387           0.167
+contrastive_ft         0.885  [0.810, 0.921]        0.821  [0.689, 0.892]  0.913  0.888  0.752    0.086    0.021     0.234        38  n/a (one source)     0.445          0.393           0.167
+random_knn             0.811  [0.701, 0.899]        0.796  [0.675, 0.863]  0.726  0.901  0.641    0.132    0.005     0.215        38  n/a (one source)     0.514          0.411           0.167
+random_ft              0.826  [0.670, 0.897]        0.712  [0.563, 0.809]  0.971  0.784  0.573    0.199    0.026     0.332        38  n/a (one source)     0.469          0.379           0.167
+netjepa_vicreg_knn     0.786  [0.662, 0.884]        0.787  [0.677, 0.851]  0.693  0.885  0.637    0.130    0.018     0.213        38  n/a (one source)     0.493          0.372           0.167
+netjepa_vicreg_ft      0.876  [0.795, 0.916]        0.813  [0.695, 0.878]  0.890  0.882  0.776    0.064    0.011     0.237        38  n/a (one source)     0.445          0.381           0.167
+
+## Per-class F1 (primary classes), mean over seeds
+
+                    video_conferencing  video_on_demand  web_browsing
+gbdt                             0.981            0.944         0.550
+knn                              0.928            0.903         0.438
+netjepa_v1_noP                   0.989            0.951         0.671
+netjepa_knn                      0.931            0.902         0.484
+netjepa_ft                       0.926            0.915         0.720
+mae_knn                          0.938            0.914         0.520
+mae_ft                           0.957            0.949         0.776
+contrastive_knn                  0.959            0.915         0.567
+contrastive_ft                   0.969            0.954         0.732
+random_knn                       0.943            0.936         0.555
+random_ft                        0.934            0.823         0.720
+netjepa_vicreg_knn               0.941            0.922         0.496
+netjepa_vicreg_ft                0.964            0.943         0.720
+
+## Per-app test flows and recall (all units; primary units first), mean over seeds
+
+       unit                  y  test_flows  test_groups  share_of_class  gbdt   knn  netjepa_v1_noP  netjepa_knn  netjepa_ft  mae_knn  mae_ft  contrastive_knn  contrastive_ft  random_knn  random_ft  netjepa_vicreg_knn  netjepa_vicreg_ft  primary
+  VLC|teams video_conferencing         134            6           1.000 0.970 0.910           0.983        0.903       0.940    0.898   0.963            0.928           0.970       0.908      0.928               0.891              0.965     True
+VLC|netflix    video_on_demand        1245            9           0.821 0.998 0.998           0.999        0.993       0.965    0.995   0.979            0.997           0.995       0.994      0.800               0.994              0.982     True
+  VLC|prime    video_on_demand         185            4           0.122 0.973 0.357           0.939        0.330       0.400    0.494   0.881            0.360           0.950       0.933      0.359               0.732              0.872     True
+VLC|youtube    video_on_demand          86           13           0.057 0.953 0.860           0.837        0.857       0.558    0.860   0.678            0.849           0.647       0.857      0.411               0.826              0.678     True
+    VLC|web       web_browsing         281            6           0.996 0.399 0.413           0.546        0.472       0.795    0.480   0.712            0.579           0.656       0.419      0.823               0.399              0.638     True
+VLC|youtube       web_browsing           1            1           0.004 0.000 0.000           0.000        0.000       0.000    0.000   0.000            0.000           0.000       0.000      0.000               0.000              0.000     True
+VLC|spotify    audio_streaming          26            4           1.000 0.692 0.462           0.885        0.397       0.859    0.423   0.885            0.551           0.833       0.385      0.833               0.474              0.846    False
+ VLC|roblox          metaverse          36            5           1.000 0.194 0.139           0.194        0.194       0.194    0.194   0.194            0.194           0.194       0.194      0.194               0.194              0.194    False
+
+## Paired differences in macro-F1, bootstrap over test groups (descriptive; not the pre-registered tests)
+
+  gbdt - knn                   +0.069  95% CI [+0.009, +0.198]
+  gbdt - netjepa_v1_noP        -0.045  95% CI [-0.103, +0.007]
+  gbdt - netjepa_knn           +0.053  95% CI [-0.016, +0.200]
+  gbdt - netjepa_ft            -0.029  95% CI [-0.183, +0.163]
+  gbdt - mae_knn               +0.035  95% CI [-0.028, +0.165]
+  gbdt - mae_ft                -0.069  95% CI [-0.192, +0.048]
+  gbdt - random_knn            +0.014  95% CI [-0.010, +0.063]
+  gbdt - random_ft             -0.001  95% CI [-0.157, +0.200]
+  gbdt - netjepa_vicreg_knn    +0.039  95% CI [+0.011, +0.101]
+  gbdt - netjepa_vicreg_ft     -0.051  95% CI [-0.140, +0.043]
+  netjepa_knn - netjepa_v1_noP -0.098  95% CI [-0.219, -0.011]
+  netjepa_knn - random_knn     -0.039  95% CI [-0.159, +0.025]
+  netjepa_knn - netjepa_vicreg_knn -0.014  95% CI [-0.106, +0.037]
+  netjepa_ft - netjepa_v1_noP  -0.017  95% CI [-0.171, +0.090]
+  netjepa_ft - random_ft       +0.028  95% CI [-0.001, +0.052]
+  netjepa_ft - netjepa_vicreg_ft -0.022  95% CI [-0.135, +0.055]
+  mae_knn - netjepa_knn        +0.018  95% CI [+0.000, +0.048]
+  mae_ft - netjepa_ft          +0.040  95% CI [-0.012, +0.132]
+  contrastive_knn - gbdt       -0.012  95% CI [-0.180, +0.092]
+  contrastive_knn - netjepa_knn +0.041  95% CI [+0.006, +0.101]
+  contrastive_ft - gbdt        +0.060  95% CI [-0.043, +0.165]
+  contrastive_ft - netjepa_ft  +0.031  95% CI [-0.034, +0.139]
+
+## Per-group spread (for the power analysis; per-group score = accuracy of the group's flows)
+
+  gbdt         per-group score mean 0.897, SD 0.198 (n 38)
+  knn          per-group score mean 0.822, SD 0.238 (n 38)
+  netjepa_v1_noP per-group score mean 0.883, SD 0.177 (n 38)
+  netjepa_knn  per-group score mean 0.819, SD 0.252 (n 38)
+  netjepa_ft   per-group score mean 0.736, SD 0.304 (n 38)
+  mae_knn      per-group score mean 0.835, SD 0.221 (n 38)
+  mae_ft       per-group score mean 0.822, SD 0.214 (n 38)
+  contrastive_knn per-group score mean 0.849, SD 0.206 (n 38)
+  contrastive_ft per-group score mean 0.835, SD 0.234 (n 38)
+  random_knn   per-group score mean 0.841, SD 0.215 (n 38)
+  random_ft    per-group score mean 0.658, SD 0.332 (n 38)
+  netjepa_vicreg_knn per-group score mean 0.819, SD 0.213 (n 38)
+  netjepa_vicreg_ft per-group score mean 0.811, SD 0.237 (n 38)
+  per-group difference gbdt - knn: mean +0.075, SD 0.158
+  per-group difference gbdt - netjepa_v1_noP: mean +0.014, SD 0.139
+  per-group difference gbdt - netjepa_knn: mean +0.078, SD 0.225
+  per-group difference gbdt - netjepa_ft: mean +0.161, SD 0.354
+  per-group difference gbdt - mae_knn: mean +0.062, SD 0.185
+  per-group difference gbdt - mae_ft: mean +0.075, SD 0.240
+  per-group difference gbdt - contrastive_knn: mean +0.048, SD 0.191
+  per-group difference gbdt - contrastive_ft: mean +0.062, SD 0.251
+  per-group difference gbdt - random_knn: mean +0.056, SD 0.145
+  per-group difference gbdt - random_ft: mean +0.239, SD 0.399
+  per-group difference gbdt - netjepa_vicreg_knn: mean +0.078, SD 0.146
+  per-group difference gbdt - netjepa_vicreg_ft: mean +0.086, SD 0.246
+  per-group difference netjepa_v1_noP - netjepa_knn: mean +0.064, SD 0.190
+  per-group difference netjepa_v1_noP - netjepa_ft: mean +0.148, SD 0.275
+  per-group difference netjepa_knn - mae_knn: mean -0.016, SD 0.065
+  per-group difference netjepa_knn - contrastive_knn: mean -0.030, SD 0.099
+  per-group difference netjepa_knn - random_knn: mean -0.022, SD 0.142
+  per-group difference netjepa_knn - netjepa_vicreg_knn: mean +0.000, SD 0.113
+  per-group difference netjepa_ft - mae_ft: mean -0.086, SD 0.163
+  per-group difference netjepa_ft - contrastive_ft: mean -0.099, SD 0.203
+  per-group difference netjepa_ft - random_ft: mean +0.077, SD 0.127
+  per-group difference netjepa_ft - netjepa_vicreg_ft: mean -0.075, SD 0.156
+
+## Excluded units (below the floor), exploratory: F1 of their classes
+
+  gbdt         audio_streaming F1 0.783  metaverse F1 0.304  | accuracy on their flows 0.403
+  knn          audio_streaming F1 0.545  metaverse F1 0.222  | accuracy on their flows 0.274
+  netjepa_v1_noP audio_streaming F1 0.848  metaverse F1 0.284  | accuracy on their flows 0.484
+  netjepa_knn  audio_streaming F1 0.486  metaverse F1 0.270  | accuracy on their flows 0.280
+  netjepa_ft   audio_streaming F1 0.403  metaverse F1 0.261  | accuracy on their flows 0.473
+  mae_knn      audio_streaming F1 0.537  metaverse F1 0.267  | accuracy on their flows 0.290
+  mae_ft       audio_streaming F1 0.542  metaverse F1 0.282  | accuracy on their flows 0.484
+  contrastive_knn audio_streaming F1 0.637  metaverse F1 0.270  | accuracy on their flows 0.344
+  contrastive_ft audio_streaming F1 0.813  metaverse F1 0.282  | accuracy on their flows 0.462
+  random_knn   audio_streaming F1 0.496  metaverse F1 0.275  | accuracy on their flows 0.274
+  random_ft    audio_streaming F1 0.195  metaverse F1 0.243  | accuracy on their flows 0.462
+  netjepa_vicreg_knn audio_streaming F1 0.517  metaverse F1 0.249  | accuracy on their flows 0.312
+  netjepa_vicreg_ft audio_streaming F1 0.576  metaverse F1 0.270  | accuracy on their flows 0.468
+
+## Probes
+
+                   capture_probe capture_chance os_probe os_probe_classes      source_probe
+stats                      0.454          0.167    0.786                4  n/a (one source)
+stats_p                    0.537          0.167    0.746                4  n/a (one source)
+raw                        0.356          0.167      0.6                4  n/a (one source)
+netjepa_v1_noP             0.361          0.167    0.444                4  n/a (one source)
+netjepa_knn                0.398          0.167    0.519                4  n/a (one source)
+netjepa_ft                 0.409          0.167    0.455                4  n/a (one source)
+mae_knn                    0.383          0.167    0.507                4  n/a (one source)
+mae_ft                     0.368          0.167    0.469                4  n/a (one source)
+contrastive_knn            0.387          0.167    0.497                4  n/a (one source)
+contrastive_ft             0.393          0.167    0.445                4  n/a (one source)
+random_knn                 0.411          0.167    0.514                4  n/a (one source)
+random_ft                  0.379          0.167    0.469                4  n/a (one source)
+netjepa_vicreg_knn         0.372          0.167    0.493                4  n/a (one source)
+netjepa_vicreg_ft          0.381          0.167    0.445                4  n/a (one source)
+
+## Paired differences, group-weighted macro-F1 (descriptive)
+
+  gbdt - knn                   +0.078  95% CI [+0.032, +0.142]
+  gbdt - netjepa_v1_noP        -0.016  95% CI [-0.059, +0.027]
+  gbdt - netjepa_knn           +0.068  95% CI [+0.006, +0.166]
+  gbdt - netjepa_ft            +0.096  95% CI [-0.015, +0.230]
+  gbdt - mae_knn               +0.053  95% CI [+0.005, +0.132]
+  gbdt - mae_ft                +0.033  95% CI [-0.053, +0.131]
+  gbdt - random_knn            +0.054  95% CI [+0.014, +0.120]
+  gbdt - random_ft             +0.138  95% CI [+0.020, +0.280]
+  gbdt - netjepa_vicreg_knn    +0.063  95% CI [+0.024, +0.120]
+  gbdt - netjepa_vicreg_ft     +0.037  95% CI [-0.033, +0.129]
+  netjepa_knn - netjepa_v1_noP -0.084  95% CI [-0.170, -0.027]
+  netjepa_knn - random_knn     -0.014  95% CI [-0.065, +0.020]
+  netjepa_knn - netjepa_vicreg_knn -0.005  95% CI [-0.064, +0.030]
+  netjepa_ft - netjepa_v1_noP  -0.113  95% CI [-0.227, -0.024]
+  netjepa_ft - random_ft       +0.042  95% CI [+0.008, +0.073]
+  netjepa_ft - netjepa_vicreg_ft -0.060  95% CI [-0.116, -0.008]
+  mae_knn - netjepa_knn        +0.015  95% CI [-0.006, +0.045]
+  mae_ft - netjepa_ft          +0.064  95% CI [+0.022, +0.116]
+  contrastive_knn - gbdt       -0.026  95% CI [-0.102, +0.030]
+  contrastive_knn - netjepa_knn +0.042  95% CI [+0.010, +0.096]
+  contrastive_ft - gbdt        -0.029  95% CI [-0.132, +0.050]
+  contrastive_ft - netjepa_ft  +0.067  95% CI [+0.018, +0.129]
+

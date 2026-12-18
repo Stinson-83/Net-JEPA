@@ -100,3 +100,21 @@ Outputs `docs/stage2/`. Folds v2 sha `9f38a349…`, fold ids 0–2.
 | S2.14 | v1 − v1 without P; GBDT − v1 without P | −0.017 [−0.036, −0.002]; −0.045 [−0.103, +0.007] | same | same |
 | S2.15 | Probes v1 / v1 without P: capture (chance .167), OS | 0.377 / 0.361; 0.474 / 0.444 | same | same |
 | S2.16 | Per-group diff SD GBDT − v1 without P; v1 − v1 without P | 0.139; 0.061 | same | same |
+
+## Stage 3 round (2026-12-18)
+
+Run `data/processed_v2/s2_vlc_e7bafeb6`. Models: `scripts/stage3/run_stage3_gpu.sh RUN 6` at
+`1a3bb761` on the A40 server (CUDA, GPU 3), 5 methods × frozen folds 0–2 × model seeds 0–2.
+Tables: `scripts/stage1/baselines.py RUN --table stage3` and `scripts/stage3/prereg_tests.py RUN`
+at `63f1a0f5`. Outputs `docs/stage3/`. Folds v2 sha `9f38a349…`.
+
+| Id | Quantity | Value | Command | Seeds / folds |
+|---|---|---|---|---|
+| S3.1 | C1 gate variants (exploratory): oracle gain, any-class partners / 1 partner | +7.5 [+1.9, +15.4] / +11.4 [+2.5, +21.2] (pre-registered +7.0 reproduced) | `scripts/stage2/c1_mixtures.py RUN --partners any` / `--n-partners 1` at `02d0e883` | mixture seeds 1000k+r |
+| S3.2 | Macro-F1 Net-JEPA (fixed) kNN / fine-tune | 0.772 [0.634, 0.894] / 0.854 [0.701, 0.922] | `baselines.py RUN --table stage3` | frozen 0–2; seeds 0–2; bootstrap 2000 seed 0 |
+| S3.3 | Macro-F1 MAE kNN / ft; contrastive kNN / ft; random kNN / ft; VICReg-JEPA kNN / ft | 0.790 / 0.894; 0.814 / 0.885; 0.811 / 0.826; 0.786 / 0.876 | same | same |
+| S3.4 | Group-weighted Net-JEPA kNN / ft; GBDT; v1 without P | 0.782 / 0.754; 0.850; 0.866 | same | same |
+| S3.5 | Capture probe (chance .167) / OS probe, Net-JEPA kNN z | 0.398 / 0.519 | same | same |
+| S3.6 | P2 netjepa_knn − gbdt | −0.053 [−0.203, +0.016], p 0.336, Holm p 0.672 → inconclusive | `scripts/stage3/prereg_tests.py RUN` | 10 000 group resamples seed 0 |
+| S3.7 | P3 netjepa_ft − random_ft | +0.028 [+0.000, +0.051], 90% CI [+0.005, +0.047], p 0.049, Holm p 0.148 → equivalent within ±5 pts (TOST) | same | same |
+| S3.8 | Per-group diff SD vs GBDT: Net-JEPA kNN / ft | 0.225 / 0.354 | `baselines.py RUN --table stage3` | same as S3.2 |

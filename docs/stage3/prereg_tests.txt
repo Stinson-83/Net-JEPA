@@ -1,0 +1,5 @@
+# commit 63f1a0f5; command: PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage3/prereg_tests.py data/processed_v2/s2_vlc_e7bafeb6
+run s2_vlc_e7bafeb6; primary classes ['video_conferencing', 'video_on_demand', 'web_browsing']; test groups 38; 10000 paired group resamples (seed 0)
+
+P2: netjepa_knn - gbdt = -0.053  95% CI [-0.203, +0.016]  90% CI [-0.173, +0.012]  p 0.3358  Holm p 0.6716  -> inconclusive
+P3: netjepa_ft - random_ft = +0.028  95% CI [+0.000, +0.051]  90% CI [+0.005, +0.047]  p 0.0494  Holm p 0.1482  -> equivalent within +-5 points (TOST)
