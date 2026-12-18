@@ -72,11 +72,12 @@ def scenario_probe(R, y, scen, cap, metric) -> float:
 
 
 def sub_caps(cap, y, n=30):
-    """Capture-probe subsample: n random captures per class (seed 0)."""
+    """Capture-probe subsample: n random captures per class (fresh seed 0, so every representation gets the same captures)."""
     keep = np.zeros(len(cap), bool)
     for c in np.unique(y):
-        caps = np.unique(cap[y == c])
-        pick = rng0.choice(caps, min(n, len(caps)), replace=False)
+        caps, cnt = np.unique(cap[y == c], return_counts=True)
+        caps = caps[cnt >= 8]          # captures with >= 8 flows of the class, so the 2-fold kNN probe has neighbours
+        pick = np.random.RandomState(0).choice(caps, min(n, len(caps)), replace=False)
         keep |= np.isin(cap, pick) & (y == c)
     return keep
 
