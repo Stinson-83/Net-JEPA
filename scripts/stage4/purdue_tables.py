@@ -85,7 +85,7 @@ def within_purdue() -> dict:
     ctx = RunContext.open(RUN_P)
     store = FeatureStore(ctx)
     man = pd.read_parquet(RUN_P / 'manifest.parquet').set_index('capture_id')
-    scen_of = man.path.map(lambda p: Path(p).parts[4])
+    scen_of = man.path.map(lambda p: Path(p).parts[4] if len(Path(p).parts) > 5 else '')
     rows, reps = [], {}
     for k in range(3):
         tr = avail(load_pool(ctx, k, 'finetune', store), AV)
@@ -249,7 +249,7 @@ def context_check() -> dict:
     ctx = RunContext.open(RUN_P)
     store = FeatureStore(ctx)
     man = pd.read_parquet(RUN_P / 'manifest.parquet').set_index('capture_id')
-    scen_of = man.path.map(lambda p: Path(p).parts[4])
+    scen_of = man.path.map(lambda p: Path(p).parts[4] if len(Path(p).parts) > 5 else '')
     flows = pd.read_parquet(ctx.resolve('flows.parquet'), columns=['flow_id', 'capture_id', 'client_ip', 'start_ts',
                                                                    'server_port'])
     lab = pd.read_parquet(RUN_P / 'flow_labels.parquet', columns=['flow_id', 'label_group'])

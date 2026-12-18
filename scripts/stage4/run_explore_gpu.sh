@@ -29,7 +29,7 @@ AV="--avail no_flags_payload"
   done
   for k in 0 1 2; do for m in jepa mae; do echo "steps_${m}_30000 $k --method $m --steps 30000"; done; done
 } | xargs -P "$PAR" -L 1 bash -c '
-    cfg=$0; k=$1; shift 2; out='"$RUN"'/stage4/explore/$cfg/f${k}_s0
+    cfg=$0; k=$1; shift 1; out='"$RUN"'/stage4/explore/$cfg/f${k}_s0
     [ -f $out/results.json ] && exit 0
     case "$*" in *cesnet*) while [ ! -f '"$CES"' ]; do sleep 120; done ;; esac
     mkdir -p $out
