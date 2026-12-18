@@ -1,0 +1,11 @@
+# Purdue VCA labels (Stage 2 item 5): company address lists from the dataset, no name rules
+# (the CSVs carry no SNI / DNS).
+address_ranges: address_ranges.purdue.yaml
+classes:
+  video_conferencing:
+    main: []
+    main_ranges:
+    - video_conferencing_purdue_meet
+    - video_conferencing_purdue_teams
+    - video_conferencing_purdue_webex
+    - video_conferencing_purdue_zoom
