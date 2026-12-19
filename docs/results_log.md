@@ -144,3 +144,17 @@ No configuration is selected for, or carried to, the test pool from this grid.
   UDP header; QUIC is UDP) — an approximation, noted with the result.
 - Metric: macro-F1 over the primary classes (label floor), pooled over the 3 validation pools,
   with a group bootstrap; group-weighted macro-F1 alongside.
+
+## Stage 4 round (2026-12-18 – 19)
+
+Report `docs/stage4/README.md`; outputs `docs/stage4/{robustness,purdue_tables,explore}.txt`.
+
+- **S4.1 Robustness check (pre-registered)**: `PYTHONPATH=src:scripts/stage1 .venv/bin/python scripts/stage4/robust_nb.py`, commit `7153a887` (runs: split seed 0 = Stage 3 at `1a3bb761`; split seeds 1–4 `scripts/stage4/run_robust_gpu.sh` at `9633f874`); folds `data/processed_v2/robust_folds/folds_seed{0..4}.json` (sha 4a4a5acea499, fb764057230e, 488cbc3e3474, b5d904896004, 8fbc09a598a2), model seed 0. P2 −0.033 [−0.286, +0.221], p 0.786; P3 +0.012 [−0.081, +0.105], p 0.779.
+- **S4.2 Purdue within (exploratory)**: `PYTHONPATH=src:scripts/stage1 .venv/bin/python -W ignore scripts/stage4/purdue_tables.py`, commit `bf44f83a` (runs `scripts/stage4/run_purdue_gpu.sh` at `ccc049d1`), run `purdue4_s4`, Purdue folds sha e545c5a3, seeds 0–2, availability no_flags_payload. GBDT 0.997, kNN 0.967, Net-JEPA kNN 0.962 / ft 0.983, MAE 0.973 / 0.989, contrastive 0.977 / 0.991, random 0.969 / 0.980, VICReg 0.959 / 0.986.
+- **S4.3 Purdue power**: per-group difference SD vs GBDT 0.026–0.071, 2443 test groups, MDE (80%, α 0.05) 0.001–0.004.
+- **S4.4 Purdue probes**: capture 0.106–0.196 (chance 0.033), scenario 0.411–0.508.
+- **S4.5 Cross-source Teams**: Purdue→VLC / VLC→Purdue recall: GBDT 0.903 / 0.787; Net-JEPA kNN 0.751 / 0.900; ft 0.709 / 0.866; v1 without P 0.913 / 0.911. Source probe: stats 0.907, raw 0.785, Net-JEPA z 0.867, v1 without P z 0.843.
+- **S4.6 Purdue context check**: background scenarios no context 0.997, stacked 0.998, oracle 1.000 (trivial).
+- **S4.7 EXPLORATORY 3a (validation only)**: `PYTHONPATH=src:scripts/stage1 .venv/bin/python -W ignore scripts/stage4/explore_tables.py`, commit `6840ad58` (runs `scripts/stage4/run_explore_gpu.sh` at `ccc049d1`), frozen folds 0–2 validation pools (619 flows, 14 groups), model seed 0. v1 read-out 0.774–0.802; plain kNN 0.779–0.808; standard ft 0.804–0.892; v1 without P 0.831.
+- **S4.8 EXPLORATORY 3b (validation only)**: Net-JEPA kNN 3k/10k/30k 0.804/0.759/0.764, ft 0.866/0.825/0.850; MAE kNN 0.779/0.784/0.817, ft 0.804/0.787/0.831; 10k regulariser SIGReg 0.02/0.05/0.1/VICReg kNN 0.764/0.759/0.765/0.746, ft 0.842/0.825/0.858/0.842.
+- **S4.9 EXPLORATORY 3c (validation only)**: pretrain VLC / Purdue / Purdue+CESNET-QUIC22 XS (10k steps, masked): Net-JEPA kNN 0.771/0.787/0.808, ft 0.819/0.793/0.805; MAE kNN 0.804/0.749/0.803, ft 0.771/0.856/0.820. All CIs about [0.36, 0.96].
