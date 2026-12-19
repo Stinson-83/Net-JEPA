@@ -12,7 +12,9 @@ MAE, contrastive or randomly initialised encoders of the same architecture; the 
 comparisons are inconclusive, and a repeated-split robustness check widens their intervals two- to
 fourfold. Hand-crafted host statistics lower accuracy and strengthen the capture fingerprint. A
 label-set oracle shows some headroom for context on synthetic mixtures, but cheap context models
-recover little of it. Cross-source transfer, once false positives are counted, [filled from (e)].
+recover little of it. Cross-source transfer, once false positives are counted, fails for every method: between our two
+sources, no model tells video conferencing from other traffic much better than calling everything
+video conferencing, and a degradation-augmentation hypothesis for transfer is not supported.
 
 **Contributions.**
 1. A catalogue of five shortcuts with measured probe effects (§1).

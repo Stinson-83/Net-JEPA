@@ -1,0 +1,53 @@
+# commit daf0692d (tables); models trained at 9acb7547 on the server; runs s5_vlc_vcbin, s5_purdue_vcbin; fold 0; model seeds 0-2
+# command: PYTHONPATH=src:scripts/stage1 .venv/bin/python -W ignore scripts/stage5/transfer_tables.py
+
+## vlc_to_purdue: train vlc (fold-0 finetune pool), test every labelled purdue flow (VC 27078, other 1791, captures 2447)
+
+                 seeds  precision  recall     F1  F1_sd           F1_ci  F1_in_source  source_probe  capture_probe    FPR  base_rate     TP     FN    FP    TN
+method                                                                                                                                                        
+gbdt                 3      0.935   0.682  0.788  0.000  [0.783, 0.795]         0.944         0.590          0.305  0.718      0.938  55371  25863  3858  1515
+knn                  3      0.920   0.719  0.807  0.000  [0.801, 0.813]         0.952         0.550          0.132  0.949      0.938  58431  22803  5097   276
+jepa_knn             3      0.944   0.913  0.928  0.007  [0.925, 0.931]         0.942         0.532          0.125  0.821      0.938  74142   7092  4410   963
+jepa_ft              3      0.951   0.945  0.948  0.006  [0.945, 0.950]         0.952         0.536          0.132  0.734      0.938  76750   4484  3942  1431
+jepa_deg_knn         3      0.944   0.905  0.924  0.005  [0.920, 0.927]         0.942         0.533          0.115  0.817      0.938  73503   7731  4391   982
+jepa_deg_ft          3      0.952   0.948  0.950  0.005  [0.947, 0.952]         0.949         0.543          0.127  0.720      0.938  76970   4264  3871  1502
+mae_knn              3      0.928   0.836  0.879  0.012  [0.875, 0.883]         0.928         0.545          0.134  0.986      0.938  67883  13351  5300    73
+mae_ft               3      0.955   0.980  0.967  0.005  [0.965, 0.970]         0.965         0.535          0.126  0.703      0.938  79633   1601  3777  1596
+mae_deg_knn          3      0.928   0.840  0.882  0.013  [0.877, 0.886]         0.942         0.521          0.125  0.984      0.938  68239  12995  5289    84
+mae_deg_ft           3      0.956   0.983  0.970  0.006  [0.967, 0.972]         0.972         0.564          0.126  0.678      0.938  79869   1365  3641  1732
+contrastive_knn      3      0.959   0.939  0.949  0.007  [0.946, 0.951]         0.956         0.515          0.149  0.617      0.938  76287   4947  3316  2057
+contrastive_ft       3      0.960   0.974  0.967  0.002  [0.964, 0.969]         0.972         0.512          0.147  0.620      0.938  79084   2150  3331  2042
+random_knn           3      0.950   0.836  0.889  0.007  [0.884, 0.894]         0.942         0.542          0.123  0.669      0.938  67894  13340  3594  1779
+random_ft            3      0.959   0.952  0.955  0.016  [0.953, 0.958]         0.963         0.558          0.112  0.620      0.938  77353   3881  3332  2041
+netjepa_v1_noP       3      0.950   0.967  0.958  0.004  [0.956, 0.961]         0.991         0.521          0.131  0.771      0.938  78543   2691  4145  1228
+
+## purdue_to_vlc: train purdue (fold-0 finetune pool), test every labelled vlc flow (VC 134, other 1798, captures 45)
+
+                 seeds  precision  recall     F1  F1_sd           F1_ci  F1_in_source  source_probe  capture_probe    FPR  base_rate   TP  FN    FP    TN
+method                                                                                                                                                   
+gbdt                 3      0.069   0.993  0.129  0.000  [0.021, 0.286]         0.999         0.873          0.497  1.000      0.069  399   3  5394     0
+knn                  3      0.066   0.948  0.123  0.000  [0.017, 0.277]         0.998         0.727          0.255  1.000      0.069  381  21  5394     0
+jepa_knn             3      0.068   0.985  0.128  0.000  [0.021, 0.282]         1.000         0.786          0.274  0.999      0.069  396   6  5391     3
+jepa_ft              3      0.068   0.975  0.128  0.000  [0.021, 0.282]         1.000         0.801          0.314  0.991      0.069  392  10  5344    50
+jepa_deg_knn         3      0.068   0.985  0.128  0.000  [0.021, 0.282]         1.000         0.779          0.269  1.000      0.069  396   6  5392     2
+jepa_deg_ft          3      0.068   0.973  0.127  0.000  [0.021, 0.281]         1.000         0.801          0.340  0.992      0.069  391  11  5350    44
+mae_knn              3      0.069   0.980  0.129  0.001  [0.021, 0.285]         1.000         0.760          0.175  0.988      0.069  394   8  5327    67
+mae_ft               3      0.094   0.975  0.170  0.040  [0.028, 0.341]         1.000         0.768          0.311  0.741      0.069  392  10  3998  1396
+mae_deg_knn          3      0.083   0.980  0.153  0.040  [0.025, 0.315]         1.000         0.745          0.235  0.848      0.069  394   8  4575   819
+mae_deg_ft           3      0.190   0.980  0.304  0.178  [0.048, 0.462]         1.000         0.753          0.285  0.435      0.069  394   8  2344  3050
+contrastive_knn      3      0.069   0.995  0.129  0.001  [0.021, 0.286]         1.000         0.738          0.338  0.997      0.069  400   2  5376    18
+contrastive_ft       3      0.069   0.988  0.129  0.001  [0.021, 0.285]         1.000         0.741          0.349  0.997      0.069  397   5  5378    16
+random_knn           3      0.068   0.985  0.128  0.000  [0.021, 0.282]         1.000         0.794          0.358  0.999      0.069  396   6  5388     6
+random_ft            3      0.069   0.975  0.128  0.003  [0.021, 0.284]         1.000         0.801          0.266  0.985      0.069  392  10  5313    81
+netjepa_v1_noP       3      0.069   0.993  0.129  0.001  [0.021, 0.285]         1.000         0.809          0.306  1.000      0.069  399   3  5394     0
+
+## Mechanism criterion (pre-declared): degraded arm recovers >= 1/2 of the plain -> v1-without-P F1 gap (kNN read-outs) in BOTH directions, and the CI of (degraded - plain) excludes 0
+
+  jepa  vlc_to_purdue  F1 plain 0.928, degraded 0.924, v1 without P 0.958; gap +0.030, degraded - plain -0.004 [-0.005, -0.004], recovered -0.14 -> does not meet
+  jepa  purdue_to_vlc  F1 plain 0.128, degraded 0.128, v1 without P 0.129; gap +0.001, degraded - plain -0.000 [-0.000, +0.000], recovered -0.02 -> does not meet
+  jepa: NOT SUPPORTED (both directions required)
+
+  mae   vlc_to_purdue  F1 plain 0.879, degraded 0.882, v1 without P 0.958; gap +0.079, degraded - plain +0.003 [+0.001, +0.004], recovered 0.03 -> does not meet
+  mae   purdue_to_vlc  F1 plain 0.129, degraded 0.147, v1 without P 0.129; gap +0.000, degraded - plain +0.018 [+0.003, +0.031], recovered 152.09 -> meets
+  mae: NOT SUPPORTED (both directions required)
+

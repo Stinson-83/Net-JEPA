@@ -21,4 +21,4 @@ something, the text says so in words, with no figure.
 6. **(f) Limitations** (`06_limitations.md`).
 
 ## Status
-Drafts of all sections; (e) is filled from the Stage 5 transfer table. Figures are not drawn yet.
+Drafts of all sections (0, a–f); (e) uses the Stage 5 transfer table [S5.1–S5.6]. Figures are not drawn yet.

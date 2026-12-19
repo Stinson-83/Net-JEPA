@@ -14,6 +14,9 @@
   left most of its bytes uncertain (no log number).
 - **Power.** Measured per-group difference SDs put the MDE at 8–10 points or more [S1.8], [S1.17],
   [S3.8]; the validation-only exploratory pools are too small to rank anything [S4.7]–[S4.9].
+- **Transfer test is narrow.** One fold (fold 0) per source, 46 VLC VC training flows [S1L.5],
+  and negatives that differ in kind between the sources (§5); the VLC → Purdue source probe is not
+  informative because of a class-imbalance flaw [S5.6].
 - **Approximations.** CESNET-QUIC22 sizes are payload + 28 bytes, an approximation of IP length
   [S4.9]; Purdue has no TCP flags or payload, so cross-source models run with those fields masked
   for both sources.
