@@ -41,7 +41,8 @@ BATCH, LR, WD, WARM = 256, 3e-4, 0.05, 0.05
 FT_EPOCHS, FT_BATCH, FT_LR_BB, FT_LR_HEAD, KNN_K = 30, 128, 1e-4, 1e-3, 5
 
 
-def load(ctx: RunContext, fold: int, pool: str, store: FeatureStore, scal: dict, avail: str | None = None) -> dict:
+def load(ctx: RunContext, fold: int, pool: str, store: FeatureStore, scal: dict, avail: str | None = None,
+         keep_raw: bool = False) -> dict:
     """``pool`` 'all_app': every app-labelled flow of the finetune / val / test pools (cross-source
     evaluation, with the TRAINING run's scalers passed in ``scal``)."""
     t = pool_table(ctx, fold)
@@ -54,15 +55,19 @@ def load(ctx: RunContext, fold: int, pool: str, store: FeatureStore, scal: dict,
     t = t.set_index('flow_id').loc[d['flow_id']]
     mean, std = np.asarray(scal['X']['mean'], np.float32), np.asarray(scal['X']['std'], np.float32)
     x = ((d['X'] - mean) / std) * d['X_mask'][..., None]
-    return {'X': torch.as_tensor(x, dtype=torch.float32), 'M': torch.as_tensor(d['X_mask']),
-            'len': d['X_mask'].sum(1), 'flow_id': d['flow_id'], 'label': t['label'].to_numpy()}
+    out = {'X': torch.as_tensor(x, dtype=torch.float32), 'M': torch.as_tensor(d['X_mask']),
+           'len': d['X_mask'].sum(1), 'flow_id': d['flow_id'], 'label': t['label'].to_numpy()}
+    if keep_raw:
+        out.update(Xraw=d['X'], Mraw=d['X_mask'], mean=mean, std=std)
+    return out
 
 
 def dedup(d: dict) -> dict:
     keys = [hashlib.sha1(x[m].tobytes()).hexdigest() for x, m in zip(d['X'].numpy(), d['M'].numpy())]
     _, first = np.unique(keys, return_index=True)
     keep = np.sort(first)
-    return {k: (v[keep] if not isinstance(v, torch.Tensor) else v[torch.as_tensor(keep)]) for k, v in d.items()}
+    return {k: (v if k in ('mean', 'std') else v[keep] if not isinstance(v, torch.Tensor) else v[torch.as_tensor(keep)])
+            for k, v in d.items()}
 
 
 def build(method: str, n_features: int, lam: float | None = None):
@@ -72,7 +77,20 @@ def build(method: str, n_features: int, lam: float | None = None):
     return {'mae': FlowMAE, 'contrastive': FlowContrastive, 'random': FlowRandom}[method](n_features)
 
 
-def pretrain(model, method: str, data: dict, steps: int, device, rng: np.random.Generator, log) -> None:
+def degraded_batch(data: dict, idx: np.ndarray, drng: np.random.RandomState):
+    """v1's degradation (augment_v2.degrade, v1 config) on the raw rows, then the same standardisation."""
+    from netjepa.datasets.augment_v2 import degrade
+    xs, ms = zip(*(degrade(data['Xraw'][i], data['Mraw'][i], drng, **V1_AUG) for i in idx))
+    xs, ms = np.stack(xs), np.stack(ms)
+    x = ((xs - data['mean']) / data['std']) * ms[..., None]
+    return torch.as_tensor(x, dtype=torch.float32), torch.as_tensor(ms)
+
+
+V1_AUG = dict(iat_scale_prob=0.8, iat_scale_min=0.5, iat_scale_max=1.5, drop_prob=0.5, drop_max_frac=0.2)
+
+
+def pretrain(model, method: str, data: dict, steps: int, device, rng: np.random.Generator, log,
+             degrade_rng: np.random.RandomState | None = None) -> None:
     if method == 'random':
         return
     params = [p for p in model.parameters() if p.requires_grad]
@@ -88,7 +106,10 @@ def pretrain(model, method: str, data: dict, steps: int, device, rng: np.random.
         x, m = data['X'][idx].to(device), data['M'][idx].to(device)
         lens = data['len'][idx.numpy()]
         masks = sample_masks(lens, rng, max_len=x.size(1)).to(device)
-        if method == 'contrastive':
+        if degrade_rng is not None:                     # v1 degradation on the context view only
+            xd, md = degraded_batch(data, idx.numpy(), degrade_rng)
+            out = model.loss(x, m, masks, xd.to(device), md.to(device))
+        elif method == 'contrastive':
             out = model.loss(x, m, masks, sample_masks(lens, rng, max_len=x.size(1)).to(device))
         else:
             out = model.loss(x, m, masks)
@@ -232,6 +253,8 @@ def main() -> None:
                     help="comma list: 'self' (this fold's pretrain pool), run dirs, or .npz files")
     ap.add_argument('--avail', default=None, help='feature availability mode (netjepa.datasets.availability)')
     ap.add_argument('--cross-eval', default=None, help='also predict every app flow of this run (kNN and fine-tune)')
+    ap.add_argument('--degrade', action='store_true',
+                    help="jepa / mae only: v1's degradation on the context view during pretraining (targets clean)")
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
@@ -246,8 +269,10 @@ def main() -> None:
     dev = torch.device(a.device)
     ctx = RunContext.open(a.run_dir)
     store, scal = FeatureStore(ctx), load_scalers(ctx, a.fold)
-    parts = [load(ctx, a.fold, 'pretrain', store, scal, a.avail) if src == 'self' else load_external(src, scal, a.avail)
-             for src in a.pretrain_src.split(',')]
+    if a.degrade and (a.method not in ('jepa', 'jepa_vicreg', 'mae') or a.pretrain_src != 'self'):
+        raise SystemExit('--degrade: jepa / jepa_vicreg / mae with the own pretrain pool only')
+    parts = [load(ctx, a.fold, 'pretrain', store, scal, a.avail, keep_raw=a.degrade) if src == 'self'
+             else load_external(src, scal, a.avail) for src in a.pretrain_src.split(',')]
     pre = dedup(concat(parts) if len(parts) > 1 else parts[0])
     ft, te = load(ctx, a.fold, 'finetune', store, scal, a.avail), load(ctx, a.fold, a.eval_pool, store, scal, a.avail)
     if a.eval_pool == 'val' and a.cross_eval:
@@ -256,11 +281,12 @@ def main() -> None:
     log(f'fold {a.fold} seed {a.seed} method {a.method}: pretrain {len(pre["flow_id"])} (dedup), '
         f'finetune {len(ft["flow_id"])}, test {len(te["flow_id"])}, classes {classes}')
     model = build(a.method, pre['X'].size(-1), a.lam).to(dev)
-    pretrain(model, a.method, pre, a.steps, dev, rng, log)
+    pretrain(model, a.method, pre, a.steps, dev, rng, log,
+             np.random.RandomState(1000 + a.seed) if a.degrade else None)
     model.eval()
     res = {'method': a.method, 'fold': a.fold, 'seed': a.seed, 'steps': a.steps if a.method != 'random' else 0,
            'n_pretrain': len(pre['flow_id']), 'classes': classes, 'eval_pool': a.eval_pool, 'readout': a.readout,
-           'lam': a.lam, 'pretrain_src': a.pretrain_src}
+           'lam': a.lam, 'pretrain_src': a.pretrain_src, 'degrade': a.degrade}
     ev = a.eval_pool
     if a.readout == 'supcon':
         fz = supcon_readout(model, ft, classes, dev, rng, log)

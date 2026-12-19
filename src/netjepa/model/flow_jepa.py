@@ -50,6 +50,13 @@ def _safe_kpm(valid: torch.Tensor) -> torch.Tensor:
     return kpm
 
 
+def degraded_context(masks, x_ctx_mask: torch.Tensor):
+    """Context packets that a degraded view dropped become invisible (positions unchanged)."""
+    from netjepa.training.masking import MaskBatch
+    keep = x_ctx_mask.gather(1, masks.ctx_idx)
+    return MaskBatch(masks.ctx_idx, masks.ctx_valid & keep, masks.tgt_idx, masks.tgt_valid)
+
+
 def masked_mean(h: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
     w = valid.float().unsqueeze(-1)
     return (h * w).sum(1) / w.sum(1).clamp(min=1.0)
@@ -167,9 +174,14 @@ class FlowJEPA(nn.Module):
         h = self.target_encoder.full(x, x_mask)
         return h, self.target_pool(h, x_mask)
 
-    def loss(self, x, x_mask, masks) -> dict:
-        ctx_h = self.context_latents(x, x_mask, masks)
-        pred = self.predict(x, x_mask, masks, ctx_h)
+    def loss(self, x, x_mask, masks, x_ctx=None, x_ctx_mask=None) -> dict:
+        """``x_ctx`` / ``x_ctx_mask``: an optional degraded copy of x for the CONTEXT side only
+        (same packet positions); the targets always come from the clean x."""
+        if x_ctx is not None:
+            masks = degraded_context(masks, x_ctx_mask)
+        xc = x if x_ctx is None else x_ctx
+        ctx_h = self.context_latents(xc, x_mask, masks)
+        pred = self.predict(xc, x_mask, masks, ctx_h)
         h_bar, u_bar = self.targets(x, x_mask)
         y = F.layer_norm(_gather(h_bar, masks.tgt_idx), (h_bar.size(-1),))
         tv = masks.tgt_valid.float()
@@ -205,8 +217,12 @@ class FlowMAE(nn.Module):
         self.encoder = FlowEncoder(n_features, d_model, n_layers, n_heads, dim_ff, dropout, max_len)
         self.decoder = Predictor(d_model, n_features, pred_dim, pred_layers, n_heads, max_len, dropout)
 
-    def loss(self, x, x_mask, masks) -> dict:
-        ctx_h = self.encoder(_gather(x, masks.ctx_idx), masks.ctx_idx, masks.ctx_valid)
+    def loss(self, x, x_mask, masks, x_ctx=None, x_ctx_mask=None) -> dict:
+        """``x_ctx`` / ``x_ctx_mask``: optional degraded context view; reconstruction targets clean."""
+        if x_ctx is not None:
+            masks = degraded_context(masks, x_ctx_mask)
+        xc = x if x_ctx is None else x_ctx
+        ctx_h = self.encoder(_gather(xc, masks.ctx_idx), masks.ctx_idx, masks.ctx_valid)
         rec = self.decoder(ctx_h, masks.ctx_idx, masks.ctx_valid, masks.tgt_idx, masks.tgt_valid)
         y = _gather(x, masks.tgt_idx)
         tv = masks.tgt_valid.float()
